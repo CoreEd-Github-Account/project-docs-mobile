@@ -3,11 +3,12 @@ import { dashboard, libraryPalettes } from '@/theme/colors';
 
 type CategoryOption = { id: string | null; label: string; count?: number };
 
-export function CategoryFilters({ appearance, options, selected, onSelect }: {
+export function CategoryFilters({ appearance, options, selected, onSelect, countNoun = 'command' }: {
   appearance: keyof typeof libraryPalettes;
   options: CategoryOption[];
   selected: string | null;
   onSelect: (id: string | null) => void;
+  countNoun?: string;
 }) {
   const colors = libraryPalettes[appearance];
 
@@ -19,7 +20,7 @@ export function CategoryFilters({ appearance, options, selected, onSelect }: {
         return (
           <Pressable key={id === null ? 'all' : `category:${id}`} accessibilityRole="button"
             accessibilityState={{ selected: active }}
-            accessibilityLabel={count === undefined ? label : `${label}, ${count} ${count === 1 ? 'command' : 'commands'}`}
+            accessibilityLabel={count === undefined ? label : `${label}, ${count} ${countNoun}${count === 1 ? '' : 's'}`}
             onPress={() => onSelect(id)} style={({ pressed }) => [styles.option, pressed && styles.pressed]}>
             <View style={[styles.pill, active && { backgroundColor: colors.filterSelected }]}>
               <Text style={[styles.label, active && styles.selectedLabel, { color: active ? colors.filterText : colors.filterInactive }]}>
