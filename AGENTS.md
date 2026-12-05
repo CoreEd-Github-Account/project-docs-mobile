@@ -136,6 +136,7 @@ Rules:
 - Short, clear form validation messages.
 - Animations only where they help. No decoration for its own sake.
 - Reuse components; do not duplicate code.
+- Define common UI controls as shared components and shared visual values as theme tokens. Reuse them across screens so one change updates every screen that uses the same style or behavior. Follow the existing `InnerBackButton` pattern for shared controls and keep screen-specific styles local.
 
 ---
 

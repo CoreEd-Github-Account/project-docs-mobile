@@ -1,58 +1,244 @@
-import { Redirect } from 'expo-router';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+﻿import { useState } from 'react';
+import { Image } from 'expo-image';
+import { Redirect, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { SymbolView } from 'expo-symbols';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useAuth } from '@/providers/auth-provider';
-import { brand, dashboard } from '@/theme/colors';
 import { FeatureCard } from '@/components/feature-card';
 import { features } from '@/components/feature-icon';
+import { useAuth } from '@/providers/auth-provider';
+import { useAppearance } from '@/providers/appearance-provider';
+import { dashboard, homePalettes, type HomeColors } from '@/theme/colors';
+
+const { spacing, radius, size, typography, focusWidth, menuShadow, menuElevation } = dashboard;
 
 export default function Welcome() {
   const { session, signOut } = useAuth();
-  const { width, fontScale } = useWindowDimensions();
+  const { appearance, toggleAppearance } = useAppearance();
+  const light = appearance === 'light';
+  const colors = homePalettes[light ? 'light' : 'dark'];
+  const styles = homeStyles[light ? 'light' : 'dark'];
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileFocused, setProfileFocused] = useState(false);
+  const [themeFocused, setThemeFocused] = useState(false);
+  const [signOutFocused, setSignOutFocused] = useState(false);
+  const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const horizontalPadding = width < 380 ? 16 : 22;
-  const contentWidth = Math.min(Math.max(0, width - insets.left - insets.right - horizontalPadding * 2), 760);
-  const panelPadding = 12;
-  const innerWidth = Math.max(0, contentWidth - (panelPadding + 1) * 2);
-  const columns = innerWidth < 230 || fontScale > 1.5 ? 1 : innerWidth >= 560 ? 3 : 2;
-  const cardWidth = (innerWidth - dashboard.gap * (columns - 1)) / columns;
-  if (!session) return <Redirect href="/" />;
+  const availableWidth = width - insets.left - insets.right;
+  const compact = availableWidth < 380 || height - insets.top - insets.bottom < 620;
+  const gutter = compact ? spacing.md : spacing.lg;
+  const contentWidth = Math.min(Math.max(0, availableWidth - gutter * 2), 720);
+  const centerWordmark = contentWidth >= 420 && fontScale <= 1.15;
+  const gap = compact ? spacing.compact : spacing.md;
+  const twoColumns = fontScale <= 1.35 && contentWidth >= 280 * Math.max(1, fontScale);
+  const tileWidth = twoColumns ? Math.floor((contentWidth - gap) / 2) : contentWidth;
+
+  function closeMenu() {
+    setMenuOpen(false);
+    setSignOutFocused(false);
+  }
+
+  if (!session) return <Redirect href="/login" />;
+
   return (
-    <ScrollView contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} contentContainerStyle={{
-      flexGrow: 1, alignItems: 'center',
-      paddingLeft: insets.left + horizontalPadding, paddingRight: insets.right + horizontalPadding,
-      paddingTop: insets.top + 12, paddingBottom: insets.bottom + 20,
-    }}>
-      <View style={{ width: contentWidth, gap: 22 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-          <Text style={{ color: dashboard.muted, fontSize: 10, letterSpacing: 1.8, fontWeight: '700' }}>TEMPLATE STUDIO</Text>
-          <Pressable accessibilityRole="button" onPress={signOut} style={({ pressed }) => ({
-            minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', alignItems: 'center',
-            backgroundColor: pressed ? dashboard.burgundySurface : 'rgba(255,255,255,0.035)',
-            borderWidth: 1, borderColor: dashboard.panelBorder,
-            borderRadius: 22, borderCurve: 'continuous',
-          })}><Text style={{ color: brand.ivory, fontSize: 12, fontWeight: '500' }}>Sign out</Text></Pressable>
-        </View>
-        <View style={{ gap: 4, paddingTop: 0 }}>
-          <Text accessibilityRole="header" style={{ color: brand.ivory, fontSize: 34, fontWeight: '600', letterSpacing: -1.1 }}>Home</Text>
-          <Text style={{ color: dashboard.muted, fontSize: 14, lineHeight: 20 }}>Your space, in focus.</Text>
-        </View>
-        <View style={{
-          gap: dashboard.gap, padding: panelPadding,
-          backgroundColor: dashboard.panel, borderWidth: 1, borderColor: dashboard.panelBorder,
-          borderRadius: 30, borderCurve: 'continuous',
-          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.055), 0 16px 44px rgba(0,0,0,0.22)',
-        }}>
-          <View style={{ paddingHorizontal: 6, paddingTop: 5, paddingBottom: 7, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View accessible={false} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: dashboard.highlight }} />
-            <Text style={{ color: dashboard.highlight, fontSize: 10, fontWeight: '500', letterSpacing: 1.4 }}>YOUR WORKSPACE</Text>
+    <View style={styles.screen}>
+      <StatusBar style={light ? 'dark' : 'light'} />
+      {!light && (
+        <Image
+          source={require('../../assets/Luminous Burgundy Wave Ribbons.png')}
+          contentFit="cover"
+          accessible={false}
+          pointerEvents="none"
+          style={styles.wallpaper}
+        />
+      )}
+      <ScrollView
+        bounces={false}
+        overScrollMode="never"
+        contentInsetAdjustmentBehavior="never"
+        automaticallyAdjustContentInsets={false}
+        contentContainerStyle={{
+          alignItems: 'center',
+          paddingTop: insets.top + spacing.md,
+          paddingBottom: insets.bottom + spacing.lg,
+          paddingLeft: insets.left + gutter,
+          paddingRight: insets.right + gutter,
+        }}
+      >
+        <View style={{ width: contentWidth, gap: compact ? spacing.md : spacing.lg }}>
+          <View style={styles.header}>
+            {centerWordmark && <View style={styles.headerSpacer} />}
+            <View style={[styles.wordmark, !centerWordmark && styles.leadingWordmark]}>
+              <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <SymbolView name={{ ios: 'square.3.layers.3d', android: 'layers', web: 'layers' }} size={28} tintColor={light ? colors.brandAccent : colors.text} />
+              </View>
+              <View style={styles.wordmarkCopy}>
+                <Text accessibilityRole="header" style={styles.title}>Template <Text style={styles.brandAccent}>Studio</Text></Text>
+                <Text style={styles.wordmarkCaption}>PRODUCTIVITY WORKSPACE</Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={light ? 'Switch to dark mode' : 'Switch to light mode'}
+                onPress={toggleAppearance}
+                onFocus={() => setThemeFocused(true)}
+                onBlur={() => setThemeFocused(false)}
+                style={styles.profileButton}
+              >
+                {({ pressed }) => (
+                  <View
+                    accessible={false}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={[
+                      styles.profileCircle,
+                      styles.themeGlass,
+                      light && styles.lightThemeGlass,
+                      pressed && styles.controlPressed,
+                    ]}
+                  >
+                    <SymbolView
+                      name={light
+                        ? { ios: 'moon', android: 'dark_mode', web: 'dark_mode' }
+                        : { ios: 'sun.max', android: 'sunny', web: 'sunny' }}
+                      size={18}
+                      tintColor={colors.accent}
+                    />
+                    {themeFocused && <View pointerEvents="none" style={styles.profileFocus} />}
+                  </View>
+                )}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Profile menu"
+                accessibilityState={{ expanded: menuOpen }}
+                onPress={() => setMenuOpen(true)}
+                onFocus={() => setProfileFocused(true)}
+                onBlur={() => setProfileFocused(false)}
+                style={styles.profileButton}
+              >
+                {({ pressed }) => (
+                  <View style={[styles.profileCircle, pressed && styles.controlPressed]} accessible={false}>
+                    <View style={styles.profileHead} />
+                    <View style={styles.profileShoulders} />
+                    {profileFocused && <View pointerEvents="none" style={styles.profileFocus} />}
+                  </View>
+                )}
+              </Pressable>
+            </View>
           </View>
-          <FeatureCard feature={features[0]} width={innerWidth} featured />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: dashboard.gap }}>
-            {features.slice(1).map(feature => <FeatureCard key={feature.name} feature={feature} width={cardWidth} />)}
+          <View style={styles.workspaceIntro}>
+            <Text accessibilityRole="header" style={styles.workspaceTitle}>Your workspace</Text>
+            <Text style={styles.subtitle}>Manage projects and keep your work organized.</Text>
+          </View>
+          <View style={{ gap }}>
+            <FeatureCard feature={features[0]} width={contentWidth} featured compact={compact} light={light} />
+            <View style={[styles.grid, { gap }]}>
+              {features.slice(1).map(feature => (
+                <FeatureCard
+                  key={feature.name}
+                  feature={feature}
+                  width={tileWidth}
+                  compact={compact}
+                  light={light}
+                  onPress={feature.name === 'Passwords' ? () => router.push('/passwords') :
+                    feature.name === 'Prompts' ? () => router.push('/prompts') :
+                    feature.name === 'Commands' ? () => router.push('/commands') :
+                    feature.name === 'Snippets' ? () => router.push('/snippets') : undefined}
+                />
+              ))}
+            </View>
           </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      <Modal visible={menuOpen} transparent animationType="none" onRequestClose={closeMenu}>
+        <View style={styles.modal}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close profile menu"
+            onPress={closeMenu}
+            style={StyleSheet.absoluteFill}
+          />
+          <View
+            accessibilityViewIsModal
+            onAccessibilityEscape={closeMenu}
+            style={[styles.menu, {
+              top: insets.top + spacing.md + size.target + spacing.sm,
+              right: insets.right + Math.max(gutter, (availableWidth - contentWidth) / 2),
+              width: Math.min(200, contentWidth),
+            }]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              onFocus={() => setSignOutFocused(true)}
+              onBlur={() => setSignOutFocused(false)}
+              onPress={() => { closeMenu(); signOut(); }}
+              style={({ pressed }) => [styles.menuItem, pressed && styles.controlPressed]}
+            >
+              <Text style={styles.menuText}>Sign out</Text>
+              {signOutFocused && <View pointerEvents="none" style={styles.menuFocus} />}
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
+
+const createStyles = (colors: HomeColors) => StyleSheet.create({
+  screen: { flex: 1 },
+  wallpaper: { ...StyleSheet.absoluteFill, opacity: 0.3 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  headerSpacer: { width: size.target * 2 + spacing.xs },
+  wordmark: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  leadingWordmark: { justifyContent: 'flex-start' },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  wordmarkCopy: { flexShrink: 1 },
+  title: { fontSize: 20, fontWeight: '700', color: colors.text },
+  wordmarkCaption: { marginTop: 2, fontSize: 8, letterSpacing: 1.2, fontWeight: '600', color: colors.brandCaption },
+  brandAccent: { color: colors.brandAccent },
+  workspaceIntro: { gap: spacing.xs, paddingVertical: spacing.sm },
+  workspaceTitle: { ...typography.hero, color: colors.text },
+  subtitle: { ...typography.subtitle, color: colors.muted },
+  profileButton: {
+    width: size.target, minHeight: size.target,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  profileCircle: {
+    width: size.badge, height: size.badge,
+    alignItems: 'center', justifyContent: 'center', gap: 2,
+    backgroundColor: colors.menu, borderRadius: size.badge / 2,
+    borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth,
+  },
+  themeGlass: { backgroundColor: 'rgba(245,235,242,0.07)', borderColor: colors.border },
+  lightThemeGlass: { backgroundColor: colors.surface, borderColor: colors.border },
+  profileHead: { width: 7, height: 7, borderWidth: 1.25, borderRadius: 4, borderColor: colors.accent },
+  profileShoulders: {
+    width: 14, height: 6, borderWidth: 1.25, borderColor: colors.accent,
+    borderTopLeftRadius: 7, borderTopRightRadius: 7, borderBottomLeftRadius: 2, borderBottomRightRadius: 2,
+  },
+  profileFocus: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: size.badge / 2, borderColor: colors.focus, borderWidth: focusWidth,
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  modal: { flex: 1 },
+  menu: {
+    position: 'absolute', padding: spacing.xs,
+    borderRadius: radius.menu, borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth,
+    backgroundColor: colors.menu, elevation: menuElevation, boxShadow: menuShadow,
+  },
+  menuItem: {
+    minHeight: size.target, paddingVertical: spacing.sm, paddingHorizontal: spacing.compact,
+    justifyContent: 'center', borderRadius: radius.badge,
+  },
+  menuText: { ...typography.menu, color: colors.text },
+  menuFocus: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.badge, borderColor: colors.focus, borderWidth: focusWidth,
+  },
+  controlPressed: { backgroundColor: colors.iconSurface },
+});
+const homeStyles = { light: createStyles(homePalettes.light), dark: createStyles(homePalettes.dark) };

@@ -8,8 +8,9 @@ import { Link } from 'expo-router';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/providers/auth-provider';
+import { useAppearance } from '@/providers/appearance-provider';
 import { isAuthConfigured, resetPassword } from '@/lib/auth';
-import { brand, palettes } from '@/theme/colors';
+import { brand, lightMaterial, palettes } from '@/theme/colors';
 
 function Field({ label, colors, trailing, ...props }: TextInputProps & {
   label: string; colors: typeof palettes.light; trailing?: React.ReactNode;
@@ -24,7 +25,7 @@ function Field({ label, colors, trailing, ...props }: TextInputProps & {
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{
           minHeight: 46, borderBottomWidth: 1,
-          borderColor: focused ? colors.accent : 'rgba(230,230,237,0.2)',
+          borderColor: focused ? colors.accent : colors === palettes.light ? colors.border : 'rgba(230,230,237,0.2)',
           paddingLeft: 2, paddingRight: trailing ? 62 : 2, paddingVertical: 11,
           backgroundColor: 'transparent', color: colors.text, fontSize: 15,
         }}
@@ -38,8 +39,10 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const registering = mode === 'register';
   const [recovering, setRecovering] = useState(false);
   const [recoverySuccess, setRecoverySuccess] = useState(false);
-  const colors = palettes.dark;
-  const nativeGlass = isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
+  const { appearance } = useAppearance();
+  const light = appearance === 'light';
+  const colors = light ? palettes.light : palettes.dark;
+  const nativeGlass = !light && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const [username, setUsername] = useState('');
@@ -95,18 +98,20 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
           <View style={{
             width: '100%', maxWidth: 300, padding: 22, paddingTop: 32, gap: 12,
             borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden',
-            backgroundColor: nativeGlass ? 'transparent' : 'rgba(22,18,23,0.32)',
-            borderWidth: 1, borderColor: 'rgba(245,235,242,0.23)',
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 32px rgba(0,0,0,0.22)',
-            ...(Platform.OS === 'web' ? { backdropFilter: 'blur(20px) saturate(140%)' } : {}),
+            backgroundColor: light ? colors.surface : nativeGlass ? 'transparent' : 'rgba(22,18,23,0.32)',
+            borderWidth: 1, borderColor: light ? colors.border : 'rgba(245,235,242,0.23)',
+            boxShadow: light
+              ? '0 12px 32px rgba(86,76,59,0.12)'
+              : 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 32px rgba(0,0,0,0.22)',
+            ...(Platform.OS === 'web' && !light ? { backdropFilter: 'blur(20px) saturate(140%)' } : {}),
           }}>
             {nativeGlass && <GlassView pointerEvents="none" accessible={false}
               glassEffectStyle="regular" tintColor="rgba(24,16,23,0.22)" colorScheme="dark"
               style={{ position: 'absolute', inset: 0, borderRadius: 24 }} />}
-            <View pointerEvents="none" accessible={false} style={{
+            {!light && <View pointerEvents="none" accessible={false} style={{
               position: 'absolute', inset: 0,
               backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.025) 45%, rgba(255,255,255,0.01) 100%)',
-            }} />
+            }} />}
             {recovering && <View style={{ gap: 8 }}>
               <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.6, textAlign: 'center' }}>
                 {recovering ? 'Reset password' : registering ? 'Sign up' : 'Login'}
@@ -183,8 +188,9 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
                 accessibilityHint="Unavailable until secure session storage is configured"
                 style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                 <View style={{ width: 15, height: 15, borderRadius: 5, borderCurve: 'continuous',
-                  borderWidth: 1, borderColor: '#66666D', backgroundColor: 'rgba(255,255,255,0.025)' }} />
-                <Text style={{ color: '#85858D', fontSize: 11 }}>Remember me</Text>
+                  borderWidth: 1, borderColor: light ? colors.border : '#66666D',
+                  backgroundColor: light ? lightMaterial.oat : 'rgba(255,255,255,0.025)' }} />
+                <Text style={{ color: light ? colors.muted : '#85858D', fontSize: 11 }}>Remember me</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={pending}
                 onPress={() => { setRecovering(true); setError(''); setRecoverySuccess(false); setPassword(''); setConfirmation(''); setRecoveryKey(''); }}
@@ -229,7 +235,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
             </Pressable>}
             {!recovering && <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap', columnGap: 5 }}>
               <Text style={{ color: colors.muted, fontSize: 12 }}>{registering ? 'Already a member?' : 'New here?'}</Text>
-              <Link href={registering ? '/' : '/signup'} replace asChild>
+              <Link href={registering ? '/login' : '/signup'} replace asChild>
                 <Pressable accessibilityRole="link" disabled={pending}
                   style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 2 }}>
                   <Text style={{ color: colors.accent, fontSize: 12, fontWeight: '400' }}>

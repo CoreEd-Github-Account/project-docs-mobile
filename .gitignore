@@ -50,4 +50,12 @@ commands.md
 
 .env
 *.patch
-assets/Temporary reference image/
+# Local design references. Runtime artwork lives outside this folder.
+/assets/Temporary reference image/
+
+dashboard-before-next-redesign.zip
+login-before-next-redesign.zip
+
+backend_summary.md
+selected_guide.md
+summary.md

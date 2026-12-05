@@ -1,60 +1,122 @@
-import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+﻿import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { FeatureIcon, type Feature } from '@/components/feature-icon';
-import { brand, dashboard } from '@/theme/colors';
+import { darkMaterial, dashboard, homePalettes, type HomeColors } from '@/theme/colors';
 
-export function FeatureCard({ feature, width, featured = false }: {
-  feature: Feature; width: number; featured?: boolean;
+const { spacing, radius, size, typography, motion, focusWidth } = dashboard;
+
+export function FeatureCard({ feature, width, featured = false, compact = false, light, onPress }: {
+  feature: Feature;
+  width: number;
+  featured?: boolean;
+  compact?: boolean;
+  light: boolean;
+  onPress?: () => void;
 }) {
+  const styles = cardStyles[light ? 'light' : 'dark'];
   const reducedMotion = useReducedMotion();
-  const hover = useSharedValue(0);
-  const press = useSharedValue(0);
+  const scale = useSharedValue(1);
+  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: reducedMotion ? 0 : -2 * hover.get() },
-      { scale: reducedMotion ? 1 : 1 - 0.018 * press.get() },
-    ],
-  }));
-  const glowStyle = useAnimatedStyle(() => ({ opacity: Math.max(hover.get(), press.get()) }));
-  function feedback(value: typeof hover, active: boolean) {
-    value.set(withTiming(active ? 1 : 0, { duration: reducedMotion ? 0 : 180 }));
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+
+  function setPressScale(pressed: boolean) {
+    if (reducedMotion) return;
+    scale.set(withTiming(pressed ? motion.pressedScale : 1, { duration: motion.duration }));
   }
+
   return (
     <Animated.View style={[{ width }, animatedStyle]}>
       <Pressable
-        accessibilityRole="button" accessibilityLabel={feature.name}
-        accessibilityHint="Preview only. This feature does not open yet."
-        onHoverIn={() => feedback(hover, true)} onHoverOut={() => feedback(hover, false)}
-        onFocus={() => { setFocused(true); feedback(hover, true); }}
-        onBlur={() => { setFocused(false); feedback(hover, false); feedback(press, false); }}
-        onPressIn={() => feedback(press, true)} onPressOut={() => feedback(press, false)}
-        style={{
-          minHeight: featured ? 88 : 108, padding: featured ? 16 : 12,
-          justifyContent: 'center',
-          borderRadius: dashboard.radius, borderCurve: 'continuous', overflow: 'hidden',
-          backgroundColor: featured ? dashboard.burgundySurface : dashboard.surface,
-          borderWidth: 1, borderColor: focused ? dashboard.burgundyBorder : featured ? dashboard.burgundyBorder : dashboard.border,
-          boxShadow: featured ? 'inset 0 1px 0 rgba(255,255,255,0.06), 0 4px 12px rgba(0,0,0,0.12)' : 'inset 0 1px 0 rgba(255,255,255,0.035)',
-        }}>
-        <Animated.View pointerEvents="none" accessible={false} style={[{
-          position: 'absolute', inset: 0, backgroundColor: brand.deepBurgundy,
-          borderWidth: 1, borderColor: dashboard.burgundyBorder, borderRadius: dashboard.radius - 1,
-        }, glowStyle]} />
-        <View pointerEvents="none" style={{
-          flexDirection: featured ? 'row' : 'column',
-          alignItems: 'center', gap: featured ? 14 : 8,
-        }}>
-          <FeatureIcon icon={feature.icon} />
-          <View style={{ gap: 4, ...(featured ? { flex: 1 } : {}) }}>
-            <Text style={{ color: brand.ivory, fontSize: featured ? 20 : 13, fontWeight: '500', letterSpacing: -0.2, textAlign: featured ? 'left' : 'center' }}>
-              {feature.name}
-            </Text>
-            {featured && <Text style={{ color: dashboard.muted, fontSize: 12, lineHeight: 18 }}>A little space for big ideas.</Text>}
-          </View>
-        </View>
+        accessibilityRole="button"
+        accessibilityLabel={feature.name}
+        accessibilityHint={onPress ? `Opens your ${feature.name.toLowerCase()}.` : 'Preview only. This feature does not open yet.'}
+        onPress={onPress}
+        onHoverIn={() => setHovered(true)}
+        onHoverOut={() => setHovered(false)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); setPressScale(false); }}
+        onPressIn={() => setPressScale(true)}
+        onPressOut={() => setPressScale(false)}
+        style={[
+          styles.card,
+          featured ? styles.projects : styles.tile,
+          featured && !light && styles.darkProjectsGlow,
+          compact && (featured ? styles.compactProjects : styles.compactTile),
+          !featured && width >= 214 && styles.horizontalTile,
+        ]}
+      >
+        {({ pressed }) => (
+          <>
+            {(pressed || hovered) && <View pointerEvents="none" style={styles.feedback} />}
+            {focused && (
+              <View pointerEvents="none" style={[styles.focus, featured && styles.projectsFocus]} />
+            )}
+            {featured ? (
+              <View style={styles.projectCopy}>
+                <Text style={[styles.projectTitle, light && styles.lightProjectTitle]}>{feature.name}</Text>
+                <Text style={[styles.subtitle, styles.projectSubtitle]}>{feature.description}</Text>
+              </View>
+            ) : (
+              <>
+                <FeatureIcon icon={feature.icon} light={light} olive={['Expenses', 'Passwords', 'Prompts'].includes(feature.name)} />
+                <View style={styles.tileCopy}>
+                  <Text style={styles.tileTitle}>{feature.name}</Text>
+                  <Text style={styles.tileDescription}>{feature.description}</Text>
+                </View>
+              </>
+            )}
+          </>
+        )}
       </Pressable>
     </Animated.View>
   );
 }
+
+const createStyles = (colors: HomeColors) => StyleSheet.create({
+  card: { flex: 1, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  projects: {
+    minHeight: size.projects,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.compact,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.projects,
+    borderColor: colors.featuredBorder,
+    backgroundColor: colors.featured,
+  },
+  compactProjects: { minHeight: size.compactProjects },
+  darkProjectsGlow: { boxShadow: `inset 0 0 8px ${darkMaterial.brushedGold}1A` },
+  tile: {
+    minHeight: size.tile,
+    paddingHorizontal: spacing.compact,
+    paddingVertical: spacing.sm,
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    gap: spacing.xs,
+    borderRadius: radius.tile,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  compactTile: { minHeight: size.compactTile },
+  horizontalTile: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center' },
+  tileCopy: { flexShrink: 1, gap: spacing.xs },
+  projectCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  projectTitle: { ...typography.projects, color: colors.cardText },
+  lightProjectTitle: { color: colors.brandAccent },
+  subtitle: { ...typography.subtitle, color: colors.muted },
+  projectSubtitle: { fontWeight: '500' },
+  tileTitle: { ...typography.tile, color: colors.cardText, alignSelf: 'stretch' },
+  tileDescription: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  feedback: { ...StyleSheet.absoluteFill, backgroundColor: colors.feedback },
+  focus: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: radius.tile - StyleSheet.hairlineWidth,
+    borderColor: colors.focus,
+    borderWidth: focusWidth,
+  },
+  projectsFocus: { borderRadius: radius.projects - StyleSheet.hairlineWidth },
+});
+const cardStyles = { light: createStyles(homePalettes.light), dark: createStyles(homePalettes.dark) };
