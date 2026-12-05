@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Redirect, router } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CategoryFilters } from '@/components/category-filters';
 import { InnerBackButton } from '@/components/inner-back-button';
-import { getExpenseCountdown, getExpenseSchedule, loadExpenses, type Expense } from '@/lib/expenses';
+import { TimeLeftButton } from '@/components/time-left-button';
+import { getDueDateCountdown, getExpenseSchedule, loadExpenses, type Expense } from '@/lib/expenses';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { brand, dashboard, libraryPalettes } from '@/theme/colors';
@@ -149,14 +149,12 @@ function ExpenseList({ token }: { token: string }) {
                     ]} />
                 </View>
                 {library.length > 0 && (
-                  <Pressable accessibilityRole="button" accessibilityLabel="Calculate time left for all expenses"
+                  <TimeLeftButton label="Time Left" accessibilityLabel="Calculate time left for all expenses"
+                    tint={success} backgroundColor={colors.actionSurface}
                     onPress={() => {
                       const now = new Date();
                       setCalculatedAt(new Map(library.map(item => [item.id, now])));
-                    }}
-                    style={({ pressed }) => [styles.timerAction, pressed && styles.pressed]}>
-                    <TimeLeftLabel label="Time Left" tint={success} backgroundColor={colors.actionSurface} />
-                  </Pressable>
+                    }} />
                 )}
               </View>
             </>
@@ -184,7 +182,7 @@ function ExpenseList({ token }: { token: string }) {
         const status = paid ? 'Paid' : daysLeft < 0 ? 'Overdue' : daysLeft <= 3 ? 'Due soon' : 'Upcoming';
         const statusColor = paid ? success : daysLeft < 0 ? danger : warning;
         const timestamp = calculatedAt.get(item.id);
-        const countdown = timestamp ? getExpenseCountdown(item.dueDate, timestamp) : undefined;
+        const countdown = timestamp ? getDueDateCountdown(item.dueDate, timestamp, 'expense') : undefined;
         const timerColor = countdown ? countdown.overdue ? danger : warning : success;
         return (
           <View style={[styles.card, glass]}>
@@ -203,31 +201,19 @@ function ExpenseList({ token }: { token: string }) {
               <View style={styles.detail}>
                 <Text style={[styles.detailLabel, muted]}>DUE DATE</Text>
                 <Text style={[typography.subtitle, { color: colors.text }]}>{dateFormat.format(dueDate)}</Text>
-                <Pressable accessibilityRole="button"
+                <TimeLeftButton label={countdown?.text ?? 'Time left'} tint={timerColor}
+                  backgroundColor={countdown ? `${timerColor}16` : colors.actionSurface}
                   accessibilityLabel={countdown ? `${countdown.text}. Refresh time left for ${item.name}` : `Calculate time left for ${item.name}`}
                   onPress={() => {
                     const now = new Date();
                     setCalculatedAt(previous => new Map(previous).set(item.id, now));
-                  }}
-                  style={({ pressed }) => [styles.timerAction, pressed && styles.pressed]}>
-                  <TimeLeftLabel label={countdown?.text ?? 'Time left'} tint={timerColor}
-                    backgroundColor={countdown ? `${timerColor}16` : colors.actionSurface} />
-                </Pressable>
+                  }} />
               </View>
             </View>
           </View>
         );
       }}
     />
-  );
-}
-
-function TimeLeftLabel({ label, tint, backgroundColor }: { label: string; tint: string; backgroundColor: string }) {
-  return (
-    <View style={[styles.timerBadge, { backgroundColor }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <SymbolView name={{ ios: 'stopwatch', android: 'timer', web: 'timer' }} size={13} tintColor={tint} />
-      <Text style={[styles.timerText, { color: tint }]}>{label}</Text>
-    </View>
   );
 }
 
@@ -258,8 +244,5 @@ const styles = StyleSheet.create({
   timerAction: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   timerPill: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge,
     overflow: 'hidden', fontSize: 12, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
-  timerBadge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
-    paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge },
-  timerText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
   pressed: { opacity: 0.75 },
 });

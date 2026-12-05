@@ -54,15 +54,18 @@ export function getExpenseSchedule(expense: Expense, today: Date) {
   return { dueDate, daysLeft, paid };
 }
 
-export function getExpenseCountdown(dueDate: string, now: Date) {
+export function getDueDateCountdown(dueDate: string, now: Date, kind: 'expense' | 'subscription') {
   const [year, month, day] = dueDate.split('-').map(Number);
   const remaining = new Date(year, month - 1, day).getTime() - now.getTime();
   if (remaining <= 0) {
     if (now.getTime() < new Date(year, month - 1, day + 1).getTime()) {
-      return { text: 'Due today', overdue: false };
+      return { text: kind === 'expense' ? 'Due today' : 'Renews today', overdue: false };
     }
     const days = Math.floor(-remaining / millisecondsPerDay);
-    return { text: days ? `${days}d overdue` : 'Overdue', overdue: true };
+    const text = kind === 'expense'
+      ? (days ? `${days}d overdue` : 'Overdue')
+      : (days ? `Expired ${days}d ago` : 'Expired');
+    return { text, overdue: true };
   }
 
   const days = Math.floor(remaining / millisecondsPerDay);

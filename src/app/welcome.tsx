@@ -143,7 +143,8 @@ export default function Welcome() {
                   width={tileWidth}
                   compact={compact}
                   light={light}
-                  onPress={feature.name === 'Expenses' ? () => router.push('/expenses') :
+                  onPress={feature.name === 'Subscriptions' ? () => router.push('/subscriptions') :
+                    feature.name === 'Expenses' ? () => router.push('/expenses') :
                     feature.name === 'Passwords' ? () => router.push('/passwords') :
                     feature.name === 'Prompts' ? () => router.push('/prompts') :
                     feature.name === 'Commands' ? () => router.push('/commands') :
