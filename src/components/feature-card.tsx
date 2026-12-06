@@ -6,9 +6,10 @@ import { darkMaterial, dashboard, homePalettes, type HomeColors } from '@/theme/
 
 const { spacing, radius, size, typography, motion, focusWidth } = dashboard;
 
-export function FeatureCard({ feature, width, featured = false, compact = false, light, onPress }: {
+export function FeatureCard({ feature, width, tileHeight = size.tile, featured = false, compact = false, light, onPress }: {
   feature: Feature;
   width: number;
+  tileHeight?: number;
   featured?: boolean;
   compact?: boolean;
   light: boolean;
@@ -41,22 +42,24 @@ export function FeatureCard({ feature, width, featured = false, compact = false,
         onPressOut={() => setPressScale(false)}
         style={[
           styles.card,
-          featured ? styles.projects : styles.tile,
-          featured && !light && styles.darkProjectsGlow,
-          compact && (featured ? styles.compactProjects : styles.compactTile),
+          featured ? styles.projects : [styles.tile, { minHeight: tileHeight }],
+          featured && compact && styles.compactProjects,
           !featured && width >= 214 && styles.horizontalTile,
         ]}
       >
         {({ pressed }) => (
           <>
+            {featured && (
+              <View pointerEvents="none" accessible={false} style={styles.projectsGoldLine} />
+            )}
             {(pressed || hovered) && <View pointerEvents="none" style={styles.feedback} />}
             {focused && (
               <View pointerEvents="none" style={[styles.focus, featured && styles.projectsFocus]} />
             )}
             {featured ? (
               <View style={styles.projectCopy}>
-                <Text style={[styles.projectTitle, light && styles.lightProjectTitle]}>{feature.name}</Text>
-                <Text style={[styles.subtitle, styles.projectSubtitle]}>{feature.description}</Text>
+                <Text style={styles.projectTitle}>{feature.name}</Text>
+                <Text style={styles.projectSubtitle}>{feature.description}</Text>
               </View>
             ) : (
               <>
@@ -74,40 +77,39 @@ export function FeatureCard({ feature, width, featured = false, compact = false,
   );
 }
 
-const createStyles = (colors: HomeColors) => StyleSheet.create({
+const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
   card: { flex: 1, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   projects: {
     minHeight: size.projects,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.compact,
+    paddingHorizontal: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     borderRadius: radius.projects,
-    borderColor: colors.featuredBorder,
-    backgroundColor: colors.featured,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
   compactProjects: { minHeight: size.compactProjects },
-  darkProjectsGlow: { boxShadow: `inset 0 0 8px ${darkMaterial.brushedGold}1A` },
+  projectsGoldLine: {
+    position: 'absolute', left: 1, top: '33%', bottom: '33%', width: 2,
+    borderRadius: 2, backgroundColor: `${darkMaterial.brushedGold}BB`,
+  },
   tile: {
-    minHeight: size.tile,
     paddingHorizontal: spacing.compact,
     paddingVertical: spacing.sm,
     alignItems: 'flex-start',
-    justifyContent: 'flex-start',
+    justifyContent: 'center',
     gap: spacing.xs,
     borderRadius: radius.tile,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  compactTile: { minHeight: size.compactTile },
   horizontalTile: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center' },
-  tileCopy: { flexShrink: 1, gap: spacing.xs },
+  tileCopy: { flexShrink: 1, minWidth: 0, gap: 2 },
   projectCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-  projectTitle: { ...typography.projects, color: colors.cardText },
-  lightProjectTitle: { color: colors.brandAccent },
-  subtitle: { ...typography.subtitle, color: colors.muted },
-  projectSubtitle: { fontWeight: '500' },
+  projectTitle: { ...typography.projects, color: light ? colors.brandAccent : colors.cardText },
+  projectSubtitle: { ...typography.subtitle, color: colors.muted, fontWeight: '500' },
   tileTitle: { ...typography.tile, color: colors.cardText, alignSelf: 'stretch' },
   tileDescription: { fontSize: 13, lineHeight: 18, color: colors.muted },
   feedback: { ...StyleSheet.absoluteFill, backgroundColor: colors.feedback },
@@ -119,4 +121,4 @@ const createStyles = (colors: HomeColors) => StyleSheet.create({
   },
   projectsFocus: { borderRadius: radius.projects - StyleSheet.hairlineWidth },
 });
-const cardStyles = { light: createStyles(homePalettes.light), dark: createStyles(homePalettes.dark) };
+const cardStyles = { light: createStyles(homePalettes.light, true), dark: createStyles(homePalettes.dark, false) };

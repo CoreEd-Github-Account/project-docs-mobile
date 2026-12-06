@@ -1,5 +1,4 @@
 ﻿import { useState } from 'react';
-import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
@@ -30,9 +29,10 @@ export default function Welcome() {
   const gutter = compact ? spacing.md : spacing.lg;
   const contentWidth = Math.min(Math.max(0, availableWidth - gutter * 2), 720);
   const centerWordmark = contentWidth >= 420 && fontScale <= 1.15;
-  const gap = compact ? spacing.compact : spacing.md;
-  const twoColumns = fontScale <= 1.35 && contentWidth >= 280 * Math.max(1, fontScale);
+  const gap = compact ? 10 : spacing.compact;
+  const twoColumns = fontScale <= 1.35 && contentWidth >= 300 * Math.max(1, fontScale);
   const tileWidth = twoColumns ? Math.floor((contentWidth - gap) / 2) : contentWidth;
+  const tileHeight = (compact ? size.compactTile : size.tile) + Math.ceil(Math.max(0, fontScale - 1) * 48);
 
   function closeMenu() {
     setMenuOpen(false);
@@ -44,15 +44,6 @@ export default function Welcome() {
   return (
     <View style={styles.screen}>
       <StatusBar style={light ? 'dark' : 'light'} />
-      {!light && (
-        <Image
-          source={require('../../assets/Luminous Burgundy Wave Ribbons.png')}
-          contentFit="cover"
-          accessible={false}
-          pointerEvents="none"
-          style={styles.wallpaper}
-        />
-      )}
       <ScrollView
         bounces={false}
         overScrollMode="never"
@@ -134,13 +125,15 @@ export default function Welcome() {
             <Text style={styles.subtitle}>Manage projects and keep your work organized.</Text>
           </View>
           <View style={{ gap }}>
-            <FeatureCard feature={features[0]} width={contentWidth} featured compact={compact} light={light} />
+            <FeatureCard feature={features[0]} width={contentWidth} featured compact={compact} light={light}
+              onPress={() => router.push('/projects')} />
             <View style={[styles.grid, { gap }]}>
               {features.slice(1).map(feature => (
                 <FeatureCard
                   key={feature.name}
                   feature={feature}
                   width={tileWidth}
+                  tileHeight={tileHeight}
                   compact={compact}
                   light={light}
                   onPress={feature.name === 'Subscriptions' ? () => router.push('/subscriptions') :
@@ -191,7 +184,6 @@ export default function Welcome() {
 
 const createStyles = (colors: HomeColors) => StyleSheet.create({
   screen: { flex: 1 },
-  wallpaper: { ...StyleSheet.absoluteFill, opacity: 0.3 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headerSpacer: { width: size.target * 2 + spacing.xs },
   wordmark: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
@@ -202,8 +194,8 @@ const createStyles = (colors: HomeColors) => StyleSheet.create({
   wordmarkCaption: { marginTop: 2, fontSize: 8, letterSpacing: 1.2, fontWeight: '600', color: colors.brandCaption },
   brandAccent: { color: colors.brandAccent },
   workspaceIntro: { gap: spacing.xs, paddingVertical: spacing.sm },
-  workspaceTitle: { ...typography.hero, color: colors.text },
-  subtitle: { ...typography.subtitle, color: colors.muted },
+  workspaceTitle: { ...typography.hero, letterSpacing: -0.35, color: colors.text },
+  subtitle: { ...typography.subtitle, fontSize: 13, lineHeight: 18, color: colors.muted },
   profileButton: {
     width: size.target, minHeight: size.target,
     alignItems: 'center', justifyContent: 'center',

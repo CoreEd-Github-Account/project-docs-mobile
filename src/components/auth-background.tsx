@@ -10,8 +10,9 @@ export function AuthBackground({ children }: PropsWithChildren) {
   const pathname = usePathname();
   const light = appearance === 'light';
   const library = pathname === '/commands' || pathname === '/snippets' || pathname === '/prompts' ||
-    pathname === '/passwords' || pathname === '/expenses' || pathname === '/subscriptions';
-  const wallpaperOpacity = library ? (light ? 0.11 : 0.19) : (light ? 0.18 : 0.3);
+    pathname === '/passwords' || pathname === '/expenses' || pathname === '/subscriptions' || pathname === '/projects';
+  const home = pathname === '/welcome';
+  const wallpaperOpacity = library ? (light ? 0.11 : 0.19) : home ? (light ? 0.15 : 0.43) : (light ? 0.18 : 0.3);
   return (
     <View style={{ flex: 1, backgroundColor: light ? palettes.light.background : '#000000' }}>
       <Image

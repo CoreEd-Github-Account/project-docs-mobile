@@ -3,13 +3,13 @@ import { dashboard, homePalettes } from '@/theme/colors';
 
 // Original icon identities from project-docs-main/components/WorkspaceHeader.tsx.
 export const features = [
-  { name: 'Projects', icon: '\u{1F4C1}', description: 'Create and manage\nyour projects.' },
+  { name: 'Projects', icon: '\u{1F4C1}', description: 'Manage your projects.' },
   { name: 'Subscriptions', icon: '\u23F1\uFE0F', description: 'Track renewals.' },
   { name: 'Expenses', icon: '\u{1F9FE}', description: 'Manage spending.' },
   { name: 'Passwords', icon: '\u{1F511}', description: 'Store credentials.' },
-  { name: 'Prompts', icon: '\u{1F4A1}', description: 'Save and reuse prompts.' },
-  { name: 'Commands', icon: '>_', description: 'Save useful commands.' },
-  { name: 'Snippets', icon: '\u{1F4CB}', description: 'Save code and notes.' },
+  { name: 'Prompts', icon: '\u{1F4A1}', description: 'Reuse prompts.' },
+  { name: 'Commands', icon: '>_', description: 'Save commands.' },
+  { name: 'Snippets', icon: '\u{1F4CB}', description: 'Save code & notes.' },
 ] as const;
 export type Feature = typeof features[number];
 
