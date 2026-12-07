@@ -1,4 +1,4 @@
-﻿import { Platform, Text, View } from 'react-native';
+﻿import { Platform, StyleSheet, Text, View } from 'react-native';
 import { dashboard, homePalettes } from '@/theme/colors';
 
 // Original icon identities from project-docs-main/components/WorkspaceHeader.tsx.
@@ -13,24 +13,41 @@ export const features = [
 ] as const;
 export type Feature = typeof features[number];
 
-export function FeatureIcon({ icon, light, olive }: { icon: Feature['icon']; light: boolean; olive: boolean }) {
+export function FeatureIcon({ icon, light }: { icon: Feature['icon']; light: boolean }) {
   const colors = homePalettes[light ? 'light' : 'dark'];
   const terminal = icon === '>_';
   return (
     <View accessible={false} style={{
       width: dashboard.size.moduleBadge, height: dashboard.size.moduleBadge, borderRadius: 10,
-      backgroundColor: terminal ? homePalettes.dark.iconSurface : olive ? colors.oliveBadge : colors.iconSurface,
+      backgroundColor: `${colors.iconSurface}88`,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: light ? `${colors.border}8C` : 'rgba(250,248,245,0.15)',
+      overflow: 'hidden',
       alignItems: 'center', justifyContent: 'center',
     }}>
-      <Text accessible={false} allowFontScaling={false} style={{
-        fontSize: terminal ? 21 : 24, lineHeight: 32, includeFontPadding: false,
+      <View pointerEvents="none" accessible={false} style={styles.highlight} />
+      <Text accessible={false} allowFontScaling={false} style={[styles.iconDepth, {
+        fontSize: terminal ? 23 : 26, lineHeight: 32, includeFontPadding: false,
+        textShadowColor: light ? 'rgba(68,58,65,0.22)' : 'rgba(0,0,0,0.42)',
         ...(terminal ? {
           color: colors.terminal, fontWeight: '700',
           fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
         } : {}),
-      }}>{icon}</Text>
+      }]}>{icon}</Text>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  iconDepth: {
+    opacity: 0.9,
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
+  },
+  highlight: {
+    ...StyleSheet.absoluteFill,
+    backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0.06), transparent 72%)',
+  },
+});
 
 

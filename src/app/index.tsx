@@ -44,10 +44,10 @@ export default function Landing() {
         </View>
         <View style={styles.intro}>
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
-            Your productivity workspace
+            {'Better Organization.\nGreater Impact.'}
           </Text>
           <Text style={[styles.description, { color: colors.muted }]}>
-            Organize projects, track spending and renewals, and keep useful prompts and commands in one place.
+            {'Simplify your work.\nElevate your productivity.'}
           </Text>
         </View>
         <Link href="/login" asChild>
@@ -56,7 +56,7 @@ export default function Landing() {
             accessibilityLabel="Get Started"
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            style={light ? styles.lightButtonLink : undefined}
+            style={styles.buttonLink}
           >
             {({ pressed }) => (
               <View style={[
@@ -66,15 +66,6 @@ export default function Landing() {
                 light && pressed && styles.lightButtonPressed,
                 focused && { borderColor: colors.accent },
               ]}>
-                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <SymbolView
-                    name={light
-                      ? { ios: 'plus', android: 'add', web: 'add' }
-                      : { ios: 'arrow.right', android: 'arrow_forward', web: 'arrow_forward' }}
-                    size={18}
-                    tintColor={brand.ivory}
-                  />
-                </View>
                 <Text style={styles.buttonText}>Get Started</Text>
               </View>
             )}
@@ -91,11 +82,12 @@ const styles = StyleSheet.create({
   wordmark: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   brandName: { fontSize: 20, lineHeight: 27, fontWeight: '700', flexShrink: 1 },
   intro: { gap: 12 },
-  title: { fontSize: 34, lineHeight: 40, letterSpacing: -0.8, fontWeight: '700', textAlign: 'center' },
+  title: { fontSize: 32, lineHeight: 38, letterSpacing: -0.8, fontWeight: '600', textAlign: 'center' },
   description: { fontSize: 16, lineHeight: 24, textAlign: 'center' },
+  buttonLink: { marginHorizontal: 12 },
   button: {
     minHeight: 52, paddingVertical: 12, paddingHorizontal: 16,
-    flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'center', gap: 10,
+    alignItems: 'center', justifyContent: 'center',
     borderRadius: 12, borderWidth: 1, borderColor: 'rgba(190,130,150,0.18)',
     backgroundColor: brand.burgundy,
     experimental_backgroundImage: 'linear-gradient(155deg, #681C36 0%, #4C1027 42%, #300917 100%)',
@@ -105,10 +97,7 @@ const styles = StyleSheet.create({
     backgroundColor: brand.deepBurgundy,
     experimental_backgroundImage: 'linear-gradient(155deg, #501329 0%, #2D0815 100%)',
   },
-  lightButtonLink: { alignSelf: 'flex-start', maxWidth: '100%' },
   lightButton: {
-    minHeight: 48, paddingVertical: 8, paddingHorizontal: 18,
-    gap: 8, flexDirection: 'row', borderRadius: 999,
     backgroundColor: '#710E28',
     borderColor: 'rgba(90,11,31,0.24)',
     experimental_backgroundImage: 'linear-gradient(165deg, #8C2037 0%, #710E28 55%, #500718 100%)',

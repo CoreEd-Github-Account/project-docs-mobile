@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { CardMaterialLayers, getCardMaterial } from '@/components/card-material';
 import { FeatureIcon, type Feature } from '@/components/feature-icon';
 import { darkMaterial, dashboard, homePalettes, type HomeColors } from '@/theme/colors';
 
@@ -16,6 +17,7 @@ export function FeatureCard({ feature, width, tileHeight = size.tile, featured =
   onPress?: () => void;
 }) {
   const styles = cardStyles[light ? 'light' : 'dark'];
+  const material = getCardMaterial(light, 'tile');
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const [hovered, setHovered] = useState(false);
@@ -45,10 +47,13 @@ export function FeatureCard({ feature, width, tileHeight = size.tile, featured =
           featured ? styles.projects : [styles.tile, { minHeight: tileHeight }],
           featured && compact && styles.compactProjects,
           !featured && width >= 214 && styles.horizontalTile,
+          material.style,
         ]}
       >
         {({ pressed }) => (
           <>
+            <CardMaterialLayers light={light} nativeGlass={material.nativeGlass}
+              radius={featured ? radius.projects : radius.tile} variant="tile" />
             {featured && (
               <View pointerEvents="none" accessible={false} style={styles.projectsGoldLine} />
             )}
@@ -63,7 +68,7 @@ export function FeatureCard({ feature, width, tileHeight = size.tile, featured =
               </View>
             ) : (
               <>
-                <FeatureIcon icon={feature.icon} light={light} olive={['Expenses', 'Passwords', 'Prompts'].includes(feature.name)} />
+                <FeatureIcon icon={feature.icon} light={light} />
                 <View style={styles.tileCopy}>
                   <Text style={styles.tileTitle}>{feature.name}</Text>
                   <Text style={styles.tileDescription}>{feature.description}</Text>
@@ -78,7 +83,7 @@ export function FeatureCard({ feature, width, tileHeight = size.tile, featured =
 }
 
 const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
-  card: { flex: 1, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
+  card: { flex: 1 },
   projects: {
     minHeight: size.projects,
     paddingVertical: spacing.sm,
@@ -87,8 +92,6 @@ const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     borderRadius: radius.projects,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   compactProjects: { minHeight: size.compactProjects },
   projectsGoldLine: {
@@ -102,8 +105,6 @@ const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.xs,
     borderRadius: radius.tile,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   horizontalTile: { flexDirection: 'row', justifyContent: 'flex-start', alignItems: 'center' },
   tileCopy: { flexShrink: 1, minWidth: 0, gap: 2 },

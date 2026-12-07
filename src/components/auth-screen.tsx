@@ -5,8 +5,9 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Link } from 'expo-router';
-import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView } from 'expo-glass-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CardMaterialLayers, getCardMaterial } from '@/components/card-material';
 import { useAuth } from '@/providers/auth-provider';
 import { useAppearance } from '@/providers/appearance-provider';
 import { isAuthConfigured, resetPassword } from '@/lib/auth';
@@ -42,7 +43,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const { appearance } = useAppearance();
   const light = appearance === 'light';
   const colors = light ? palettes.light : palettes.dark;
-  const nativeGlass = !light && isGlassEffectAPIAvailable() && isLiquidGlassAvailable();
+  const { nativeGlass, style: cardMaterial } = getCardMaterial(light, 'auth');
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
   const [username, setUsername] = useState('');
@@ -95,23 +96,11 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
             paddingHorizontal: 28, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, gap: 18,
           }}
         >
-          <View style={{
+          <View style={[{
             width: '100%', maxWidth: 300, padding: 22, paddingTop: 32, gap: 12,
-            borderRadius: 24, borderCurve: 'continuous', overflow: 'hidden',
-            backgroundColor: light ? colors.surface : nativeGlass ? 'transparent' : 'rgba(22,18,23,0.32)',
-            borderWidth: 1, borderColor: light ? colors.border : 'rgba(245,235,242,0.23)',
-            boxShadow: light
-              ? '0 12px 32px rgba(86,76,59,0.12)'
-              : 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 32px rgba(0,0,0,0.22)',
-            ...(Platform.OS === 'web' && !light ? { backdropFilter: 'blur(20px) saturate(140%)' } : {}),
-          }}>
-            {nativeGlass && <GlassView pointerEvents="none" accessible={false}
-              glassEffectStyle="regular" tintColor="rgba(24,16,23,0.22)" colorScheme="dark"
-              style={{ position: 'absolute', inset: 0, borderRadius: 24 }} />}
-            {!light && <View pointerEvents="none" accessible={false} style={{
-              position: 'absolute', inset: 0,
-              backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.025) 45%, rgba(255,255,255,0.01) 100%)',
-            }} />}
+            borderRadius: 24,
+          }, cardMaterial]}>
+            <CardMaterialLayers light={light} nativeGlass={nativeGlass} radius={24} />
             {recovering && <View style={{ gap: 8 }}>
               <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.6, textAlign: 'center' }}>
                 {recovering ? 'Reset password' : registering ? 'Sign up' : 'Login'}

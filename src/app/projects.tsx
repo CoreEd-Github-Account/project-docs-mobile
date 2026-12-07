@@ -183,8 +183,8 @@ function ProjectLibrary({ token }: { token: string }) {
         )}
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[typography.subtitle, muted]}>{feedback}</Text>}
         {view === 'preview' && (
-          <View style={[styles.card, glass]}>
-            <View style={[styles.inset, inset]}>
+          <View style={[styles.card, glass, { borderColor: `${colors.border}80` }]}>
+            <View style={[styles.inset, inset, { borderColor: `${colors.border}59` }]}>
               {activeProject.sections.length ? activeProject.sections.map((section, index) => (
                 <View key={index} style={[styles.previewSection, index > 0 && {
                   borderTopWidth: StyleSheet.hairlineWidth,
