@@ -62,10 +62,13 @@ export function FeatureCard({ feature, width, tileHeight = size.tile, featured =
               <View pointerEvents="none" style={[styles.focus, featured && styles.projectsFocus]} />
             )}
             {featured ? (
-              <View style={styles.projectCopy}>
-                <Text style={styles.projectTitle}>{feature.name}</Text>
-                <Text style={styles.projectSubtitle}>{feature.description}</Text>
-              </View>
+              <>
+                <FeatureIcon icon={feature.icon} light={light} />
+                <View style={styles.projectCopy}>
+                  <Text style={styles.projectTitle}>{feature.name}</Text>
+                  <Text style={styles.projectSubtitle}>{feature.description}</Text>
+                </View>
+              </>
             ) : (
               <>
                 <FeatureIcon icon={feature.icon} light={light} />

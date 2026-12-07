@@ -8,6 +8,7 @@ import { Link } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardMaterialLayers, getCardMaterial } from '@/components/card-material';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useAuth } from '@/providers/auth-provider';
 import { useAppearance } from '@/providers/appearance-provider';
 import { isAuthConfigured, resetPassword } from '@/lib/auth';
@@ -93,9 +94,10 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
           keyboardDismissMode="on-drag"
           contentContainerStyle={{
             flexGrow: 1, justifyContent: 'center', alignItems: 'center',
-            paddingHorizontal: 28, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24, gap: 18,
+            paddingHorizontal: 28, paddingTop: insets.top + 72, paddingBottom: insets.bottom + 24, gap: 18,
           }}
         >
+          <ThemeToggle style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 16 }} />
           <View style={[{
             width: '100%', maxWidth: 300, padding: 22, paddingTop: 32, gap: 12,
             borderRadius: 24,

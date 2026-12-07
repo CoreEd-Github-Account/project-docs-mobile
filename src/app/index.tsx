@@ -3,9 +3,10 @@ import { Link, Redirect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, palettes } from '@/theme/colors';
+import { brand, darkMaterial, palettes } from '@/theme/colors';
 
 export default function Landing() {
   const { session } = useAuth();
@@ -23,12 +24,13 @@ export default function Landing() {
       contentInsetAdjustmentBehavior="never"
       automaticallyAdjustContentInsets={false}
       contentContainerStyle={[styles.scrollContent, {
-        paddingTop: insets.top + 24,
+        paddingTop: insets.top + 72,
         paddingBottom: insets.bottom + 24,
         paddingLeft: insets.left + 24,
         paddingRight: insets.right + 24,
       }]}
     >
+      <ThemeToggle style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 16 }} />
       <View style={styles.content}>
         <View style={styles.wordmark}>
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -39,7 +41,7 @@ export default function Landing() {
             />
           </View>
           <Text style={[styles.brandName, { color: colors.text }]}>
-            Template <Text style={{ color: accent }}>Studio</Text>
+            Template <Text style={{ color: light ? accent : darkMaterial.brushedGold }}>Studio</Text>
           </Text>
         </View>
         <View style={styles.intro}>

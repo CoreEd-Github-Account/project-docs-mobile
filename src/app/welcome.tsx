@@ -1,26 +1,27 @@
 ﻿import { useState } from 'react';
+import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeatureCard } from '@/components/feature-card';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { features } from '@/components/feature-icon';
 import { useAuth } from '@/providers/auth-provider';
 import { useAppearance } from '@/providers/appearance-provider';
-import { dashboard, homePalettes, type HomeColors } from '@/theme/colors';
+import { darkMaterial, dashboard, homePalettes, type HomeColors } from '@/theme/colors';
 
 const { spacing, radius, size, typography, focusWidth, menuShadow, menuElevation } = dashboard;
 
 export default function Welcome() {
   const { session, signOut } = useAuth();
-  const { appearance, toggleAppearance } = useAppearance();
+  const { appearance } = useAppearance();
   const light = appearance === 'light';
   const colors = homePalettes[light ? 'light' : 'dark'];
   const styles = homeStyles[light ? 'light' : 'dark'];
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileFocused, setProfileFocused] = useState(false);
-  const [themeFocused, setThemeFocused] = useState(false);
   const [signOutFocused, setSignOutFocused] = useState(false);
   const { width, height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -70,37 +71,7 @@ export default function Welcome() {
               </View>
             </View>
             <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={light ? 'Switch to dark mode' : 'Switch to light mode'}
-                onPress={toggleAppearance}
-                onFocus={() => setThemeFocused(true)}
-                onBlur={() => setThemeFocused(false)}
-                style={styles.profileButton}
-              >
-                {({ pressed }) => (
-                  <View
-                    accessible={false}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no-hide-descendants"
-                    style={[
-                      styles.profileCircle,
-                      styles.themeGlass,
-                      light && styles.lightThemeGlass,
-                      pressed && styles.controlPressed,
-                    ]}
-                  >
-                    <SymbolView
-                      name={light
-                        ? { ios: 'moon', android: 'dark_mode', web: 'dark_mode' }
-                        : { ios: 'sun.max', android: 'sunny', web: 'sunny' }}
-                      size={18}
-                      tintColor={colors.accent}
-                    />
-                    {themeFocused && <View pointerEvents="none" style={styles.profileFocus} />}
-                  </View>
-                )}
-              </Pressable>
+              <ThemeToggle />
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Profile menu"
@@ -121,8 +92,12 @@ export default function Welcome() {
             </View>
           </View>
           <View style={styles.workspaceIntro}>
-            <Text accessibilityRole="header" style={styles.workspaceTitle}>Your workspace</Text>
-            <Text style={styles.subtitle}>Manage projects and keep your work organized.</Text>
+            <View style={styles.workspaceCopy}>
+              <Text accessibilityRole="header" style={styles.workspaceTitle}>Your workspace</Text>
+              <Text style={styles.subtitle}>Manage projects and keep your work organized.</Text>
+            </View>
+            <Image source={require('../../assets/home-workspace-hero.png')} contentFit="contain"
+              accessible={false} style={[styles.workspaceArt, (contentWidth < 275 || fontScale > 1.2) && styles.compactWorkspaceArt]} />
           </View>
           <View style={{ gap }}>
             <FeatureCard feature={features[0]} width={contentWidth} featured compact={compact} light={light}
@@ -182,7 +157,7 @@ export default function Welcome() {
   );
 }
 
-const createStyles = (colors: HomeColors) => StyleSheet.create({
+const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
   screen: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   headerSpacer: { width: size.target * 2 + spacing.xs },
@@ -192,8 +167,11 @@ const createStyles = (colors: HomeColors) => StyleSheet.create({
   wordmarkCopy: { flexShrink: 1 },
   title: { fontSize: 20, fontWeight: '700', color: colors.text },
   wordmarkCaption: { marginTop: 2, fontSize: 8, letterSpacing: 1.2, fontWeight: '600', color: colors.brandCaption },
-  brandAccent: { color: colors.brandAccent },
-  workspaceIntro: { gap: spacing.xs, paddingVertical: spacing.sm },
+  brandAccent: { color: light ? colors.brandAccent : darkMaterial.brushedGold },
+  workspaceIntro: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
+  workspaceCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
+  workspaceArt: { width: '46%', maxWidth: 216, aspectRatio: 1.5, opacity: 0.9 },
+  compactWorkspaceArt: { width: '34%', maxWidth: 160 },
   workspaceTitle: { ...typography.hero, letterSpacing: -0.35, color: colors.text },
   subtitle: { ...typography.subtitle, fontSize: 13, lineHeight: 18, color: colors.muted },
   profileButton: {
@@ -206,8 +184,6 @@ const createStyles = (colors: HomeColors) => StyleSheet.create({
     backgroundColor: colors.menu, borderRadius: size.badge / 2,
     borderColor: colors.border, borderWidth: StyleSheet.hairlineWidth,
   },
-  themeGlass: { backgroundColor: 'rgba(245,235,242,0.07)', borderColor: colors.border },
-  lightThemeGlass: { backgroundColor: colors.surface, borderColor: colors.border },
   profileHead: { width: 7, height: 7, borderWidth: 1.25, borderRadius: 4, borderColor: colors.accent },
   profileShoulders: {
     width: 14, height: 6, borderWidth: 1.25, borderColor: colors.accent,
@@ -235,4 +211,4 @@ const createStyles = (colors: HomeColors) => StyleSheet.create({
   },
   controlPressed: { backgroundColor: colors.iconSurface },
 });
-const homeStyles = { light: createStyles(homePalettes.light), dark: createStyles(homePalettes.dark) };
+const homeStyles = { light: createStyles(homePalettes.light, true), dark: createStyles(homePalettes.dark, false) };
