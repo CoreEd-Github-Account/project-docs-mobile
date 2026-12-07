@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "project-docs-mobile",
-    "slug": "project-docs-mobile",
+    "name": "Project Management",
+    "slug": "project-management",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -11,6 +11,7 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.adepttechsprint.projectmanagement",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -40,6 +41,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "f08e9908-24e8-4aaa-8097-1ddb8a617b49"
+      }
+    },
+    "owner": "project-management"
   }
 }
