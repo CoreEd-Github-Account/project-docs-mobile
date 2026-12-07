@@ -1,5 +1,4 @@
 ﻿import { useState } from 'react';
-import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SymbolView } from 'expo-symbols';
@@ -7,6 +6,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeatureCard } from '@/components/feature-card';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { WorkspaceHero } from '@/components/workspace-hero';
 import { features } from '@/components/feature-icon';
 import { useAuth } from '@/providers/auth-provider';
 import { useAppearance } from '@/providers/appearance-provider';
@@ -96,8 +96,7 @@ export default function Welcome() {
               <Text accessibilityRole="header" style={styles.workspaceTitle}>Your workspace</Text>
               <Text style={styles.subtitle}>Manage projects and keep your work organized.</Text>
             </View>
-            <Image source={require('../../assets/home-workspace-hero.png')} contentFit="contain"
-              accessible={false} style={[styles.workspaceArt, (contentWidth < 275 || fontScale > 1.2) && styles.compactWorkspaceArt]} />
+            <WorkspaceHero style={[styles.workspaceArt, (contentWidth < 275 || fontScale > 1.2) && styles.compactWorkspaceArt]} />
           </View>
           <View style={{ gap }}>
             <FeatureCard feature={features[0]} width={contentWidth} featured compact={compact} light={light}
@@ -170,7 +169,7 @@ const createStyles = (colors: HomeColors, light: boolean) => StyleSheet.create({
   brandAccent: { color: light ? colors.brandAccent : darkMaterial.brushedGold },
   workspaceIntro: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm },
   workspaceCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-  workspaceArt: { width: '46%', maxWidth: 216, aspectRatio: 1.5, opacity: 0.9 },
+  workspaceArt: { width: '46%', maxWidth: 216, aspectRatio: 1.5 },
   compactWorkspaceArt: { width: '34%', maxWidth: 160 },
   workspaceTitle: { ...typography.hero, letterSpacing: -0.35, color: colors.text },
   subtitle: { ...typography.subtitle, fontSize: 13, lineHeight: 18, color: colors.muted },
