@@ -10,7 +10,7 @@ import { InnerBackButton } from '@/components/inner-back-button';
 import { loadCredentials, type Credential } from '@/lib/passwords';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { dashboard, libraryPalettes, type LibraryColors } from '@/theme/colors';
+import { dashboard, libraryPalettes, lightInnerCard, type LibraryColors } from '@/theme/colors';
 
 const { spacing, radius, size, typography } = dashboard;
 const maskedPassword = '••••••••';
@@ -205,14 +205,14 @@ function PasswordList({ token }: { token: string }) {
                 </Pressable>
               ) : !!item.url && <Text style={[styles.websiteText, muted]}>{item.url}</Text>}
             </View>
-            <View style={[styles.inset, inset, !!item.url && styles.accountAfterWebsite]}>
+            <View style={[styles.inset, appearance === 'light' ? lightInnerCard : inset, !!item.url && styles.accountAfterWebsite]}>
               <View style={[styles.fieldHeader, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.fieldLabel, muted]}>ACCOUNT ID</Text>
                 <VaultAction label="Copy ID" colors={colors} copyIcon onPress={() => void copyCredential(item, 'identifier')} />
               </View>
               <Text selectable style={[styles.credentialText, text]}>{item.identifier}</Text>
             </View>
-            <View style={[styles.inset, inset]}>
+            <View style={[styles.inset, appearance === 'light' ? lightInnerCard : inset]}>
               <View style={[styles.fieldHeader, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.fieldLabel, muted]}>PASSWORD</Text>
                 <View style={styles.fieldActions}>

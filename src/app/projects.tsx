@@ -10,7 +10,7 @@ import { InnerBackButton } from '@/components/inner-back-button';
 import { canViewProject, getProjectPreview, getProjectTasks, getProjectTaskStatus, isProjectOwner, loadProjects, type Project } from '@/lib/projects';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { dashboard, libraryPalettes } from '@/theme/colors';
+import { brand, dashboard, libraryPalettes, lightColors, lightInnerCard } from '@/theme/colors';
 
 const { spacing, radius, size, typography } = dashboard;
 const detailViews = [
@@ -25,10 +25,10 @@ const taskStatusColors = {
     todo: { backgroundColor: '#29262A', color: '#BDB6BB' },
   },
   light: {
-    completed: { backgroundColor: '#E8EAD9', color: '#556B2F' },
-    inprogress: { backgroundColor: '#F4E8D4', color: '#804900' },
-    pending: { backgroundColor: '#F0E3E7', color: '#923D49' },
-    todo: { backgroundColor: '#EBE7E5', color: '#625B50' },
+    completed: { backgroundColor: lightColors.oliveWash, color: brand.olive },
+    inprogress: { backgroundColor: lightColors.warningSurface, color: lightColors.warning },
+    pending: { backgroundColor: lightColors.dangerSurface, color: lightColors.danger },
+    todo: { backgroundColor: lightColors.neutralBadge, color: lightColors.muted },
   },
 } as const;
 
@@ -115,7 +115,7 @@ function ProjectLibrary({ token }: { token: string }) {
   const text = { color: colors.text };
   const muted = { color: colors.muted };
   const linkColor = colors.accent;
-  const folderColor = appearance === 'dark' ? '#F4CA82' : '#804900';
+  const folderColor = appearance === 'dark' ? '#F4CA82' : lightColors.warning;
   const bodyInsets = {
     paddingTop: insets.top + spacing.compact, paddingBottom: insets.bottom + spacing.lg,
     paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md,
@@ -184,7 +184,7 @@ function ProjectLibrary({ token }: { token: string }) {
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[typography.subtitle, muted]}>{feedback}</Text>}
         {view === 'preview' && (
           <View style={[styles.card, glass, { borderColor: `${colors.border}80` }]}>
-            <View style={[styles.inset, inset, { borderColor: `${colors.border}59` }]}>
+            <View style={[styles.inset, appearance === 'light' ? lightInnerCard : { ...inset, borderColor: `${colors.border}59` }]}>
               {activeProject.sections.length ? activeProject.sections.map((section, index) => (
                 <View key={index} style={[styles.previewSection, index > 0 && {
                   borderTopWidth: StyleSheet.hairlineWidth,
@@ -206,12 +206,41 @@ function ProjectLibrary({ token }: { token: string }) {
           const statusStyle = status.tone === 'neutral'
             ? { backgroundColor: colors.inset, color: colors.muted }
             : taskStatusColors[appearance][status.tone];
+
+          async function copyTask() {
+            const folder = task.folder.trim();
+            const notes = task.notes.filter(note => note.trim());
+            const content = [
+              task.title,
+              status.name && `Status: ${status.name}`,
+              folder && `Folder: ${folder}`,
+              task.description,
+              notes.length > 0 && `Comments & Notes:\n${notes.join('\n\n')}`,
+            ].filter(section => section && section.trim()).join('\n\n');
+
+            try {
+              const copied = await Clipboard.setStringAsync(content);
+              setFeedback(copied ? 'Task copied.' : 'Could not copy the task.');
+            } catch {
+              setFeedback('Could not copy the task.');
+            }
+          }
+
           return (
             <View key={index} style={[styles.card, styles.taskCard, glass]}>
               <View style={styles.heading}>
                 <ProjectText content={task.title} style={[typography.tile, styles.title, { color: colors.cardText }]}
                   {...linkActions} />
-                <Text style={[styles.badge, statusStyle]}>{status.name}</Text>
+                <View style={styles.taskHeaderActions}>
+                  <Text style={[styles.badge, statusStyle]}>{status.name}</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Copy task: ${task.title}`}
+                    onPress={() => void copyTask()} style={styles.iconAction}>
+                    <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
+                      <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }}
+                        size={17} tintColor={colors.accent} />
+                    </View>
+                  </Pressable>
+                </View>
               </View>
               {!!task.folder.trim() && (
                 <View style={[styles.taskFolderBadge, {
@@ -344,6 +373,7 @@ const styles = StyleSheet.create({
   projectList: { gap: 10 },
   group: { gap: spacing.sm },
   heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  taskHeaderActions: { flexDirection: 'row', alignItems: 'center' },
   title: { flex: 1, minWidth: 0 },
   badge: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge,
     overflow: 'hidden', fontSize: 12, fontWeight: '600' },

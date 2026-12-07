@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { SymbolView } from 'expo-symbols';
+import { Image } from 'expo-image';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeatureCard } from '@/components/feature-card';
@@ -63,7 +63,8 @@ export default function Welcome() {
             {centerWordmark && <View style={styles.headerSpacer} />}
             <View style={[styles.wordmark, !centerWordmark && styles.leadingWordmark]}>
               <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <SymbolView name={{ ios: 'square.3.layers.3d', android: 'layers', web: 'layers' }} size={28} tintColor={light ? colors.brandAccent : colors.text} />
+                <Image source={require('../../assets/auth-stacked-gem-tiles.png')}
+                  style={{ width: 28, height: 28, opacity: 0.78 }} contentFit="contain" accessible={false} />
               </View>
               <View style={styles.wordmarkCopy}>
                 <Text accessibilityRole="header" style={styles.title}>Template <Text style={styles.brandAccent}>Studio</Text></Text>

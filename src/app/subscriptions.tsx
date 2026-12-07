@@ -9,7 +9,7 @@ import { getDueDateCountdown } from '@/lib/expenses';
 import { loadSubscriptions, renewsWithinThreeDays, subscriptionDate, type Subscription } from '@/lib/subscriptions';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, dashboard, libraryPalettes } from '@/theme/colors';
+import { brand, dashboard, libraryPalettes, lightColors, lightInnerCard } from '@/theme/colors';
 
 const amountFormat = new Intl.NumberFormat('en-PK', {
   minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -82,9 +82,9 @@ function SubscriptionList({ token }: { token: string }) {
   const glass = { ...surface, backgroundColor: `${colors.surface}CC` };
   const inset = { backgroundColor: colors.inset, borderColor: colors.border };
   const muted = { color: colors.muted };
-  const warning = appearance === 'dark' ? '#F4CA82' : '#804900';
+  const warning = appearance === 'dark' ? '#F4CA82' : lightColors.warning;
   const success = appearance === 'dark' ? colors.accent : brand.olive;
-  const danger = appearance === 'dark' ? '#DDA1A9' : '#923D49';
+  const danger = appearance === 'dark' ? '#DDA1A9' : lightColors.danger;
 
   return (
     <FlatList
@@ -165,7 +165,7 @@ function SubscriptionList({ token }: { token: string }) {
               <Text style={[styles.cardTitle, typography.tile, { color: colors.cardText }]}>{item.name}</Text>
               <Text style={[typography.tile, { color: colors.text }]}>{`PKR ${amountFormat.format(item.amount)}`}</Text>
             </View>
-            <View style={[styles.subscriptionDetails, inset]}>
+            <View style={[styles.subscriptionDetails, appearance === 'light' ? lightInnerCard : inset]}>
               <View style={styles.detail}>
                 <Text style={[styles.detailLabel, muted]}>STARTED</Text>
                 <Text style={[typography.subtitle, { color: colors.text }]}>{dateFormat.format(subscriptionDate(item.purchaseDate))}</Text>

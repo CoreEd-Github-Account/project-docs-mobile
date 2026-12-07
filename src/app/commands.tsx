@@ -13,7 +13,7 @@ import { loadCommandLibrary, commandShareUrl, type Command } from '@/lib/command
 import { highlightCommand } from '@/lib/command-highlighting';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, commandPalettes, dashboard, libraryPalettes, lightMaterial, type LibraryColors } from '@/theme/colors';
+import { brand, commandPalettes, dashboard, libraryPalettes, lightInnerCard, type LibraryColors } from '@/theme/colors';
 
 type Library = Awaited<ReturnType<typeof loadCommandLibrary>>;
 const { spacing, radius, size, typography } = dashboard;
@@ -139,8 +139,8 @@ function CommandLibrary({ token }: { token: string }) {
   const glassSurface = { ...surface, backgroundColor: `${colors.surface}CC` };
   const codeSurface = { backgroundColor: colors.inset };
   const categoryAccent = appearance === 'light' ? brand.olive : colors.accent;
-  const categorySurface = appearance === 'light' ? lightMaterial.mutedSage : colors.oliveBadge;
-  const categoryBadgeText = appearance === 'light' ? colors.text : categoryAccent;
+  const categorySurface = colors.oliveBadge;
+  const categoryBadgeText = appearance === 'light' ? colors.accent : categoryAccent;
   const cardText = { color: colors.cardText };
   const text = { color: colors.text };
   const muted = { color: colors.muted };
@@ -207,7 +207,8 @@ function CommandLibrary({ token }: { token: string }) {
                 {!!item.title && <Text style={[typography.subtitle, styles.cardTitle, cardText]}>{item.title}</Text>}
               </View>
             </View>
-            <View style={[styles.codeBlock, codeSurface]}>
+            <View style={[styles.codeBlock, appearance === 'light' ? lightInnerCard : codeSurface]}>
+              {appearance === 'light' && <View pointerEvents="none" accessible={false} style={styles.frostOutline} />}
               <Text selectable style={[styles.code, text]}>
                 {highlightCommand(item.command).map(token => (
                   <Text key={token.offset} style={{ color: commandColors.syntax[token.kind] }}>
@@ -288,6 +289,10 @@ const styles = StyleSheet.create({
   cardTitle: { flexShrink: 1 },
   categoryBadge: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge, fontSize: 12, fontWeight: '600' },
   codeBlock: { borderRadius: radius.badge, padding: spacing.sm },
+  frostOutline: {
+    ...StyleSheet.absoluteFill, borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.badge, borderColor: lightInnerCard.borderColor,
+  },
   code: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 13, lineHeight: 26 },
   cardActions: { position: 'absolute', top: spacing.xs, right: spacing.xs, flexDirection: 'row' },
   cardAction: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },

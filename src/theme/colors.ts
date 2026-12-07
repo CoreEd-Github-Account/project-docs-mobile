@@ -14,6 +14,32 @@ export const lightMaterial = {
   porcelain: '#F5F1E9',
 };
 
+export const lightColors = {
+  canvas: '#F6F3EB',
+  surface: '#FFFDF8',
+  inset: '#EFEADF',
+  text: '#211C19',
+  muted: '#5D5548',
+  border: '#CBC0AE',
+  controlBorder: '#877D6A',
+  oliveWash: '#E6EAD8',
+  filterSelected: '#E4E8D5',
+  neutralBadge: '#EBE8E0',
+  warning: '#785218',
+  warningSurface: '#F2E7D2',
+  danger: '#804436',
+  dangerSurface: '#F0E4D7',
+  primaryGradient: 'linear-gradient(155deg, #67172C 0%, #5A0B1F 55%, #420918 100%)',
+  primaryPressedGradient: 'linear-gradient(155deg, #521022 0%, #360714 100%)',
+  primaryPressed: '#420918',
+  primaryBorder: 'rgba(90,11,31,0.24)',
+};
+
+export const lightInnerCard = {
+  backgroundColor: '#F7F1EE',
+  borderColor: '#DDCCC4',
+} as const;
+
 export const darkMaterial = {
   brushedGold: '#BBA583',
   silkIvory: '#E8DFD4',
@@ -21,8 +47,8 @@ export const darkMaterial = {
 
 export const palettes = {
   light: {
-    background: lightMaterial.canvas, surface: lightMaterial.cream, input: '#FFFFFF',
-    text: '#201818', muted: '#625B50', border: lightMaterial.divider, accent: brand.olive, error: '#AD243C',
+    background: lightColors.canvas, surface: lightColors.surface, input: lightColors.surface,
+    text: lightColors.text, muted: lightColors.muted, border: lightColors.border, accent: brand.olive, error: lightColors.danger,
   },
   dark: {
     background: '#000000', surface: '#141416', input: '#1C1C1E',
@@ -68,11 +94,11 @@ export const dashboardColors = {
 export const homePalettes = {
   dark: { ...dashboardColors, brandAccent: dashboardColors.text, oliveBadge: '#2B3324', brandCaption: dashboardColors.accent },
   light: {
-    background: palettes.light.background, surface: palettes.light.surface, inset: lightMaterial.porcelain, iconSurface: lightMaterial.oat,
-    menu: palettes.light.surface, featured: lightMaterial.oat, text: palettes.light.text, cardText: palettes.light.text, muted: palettes.light.muted,
+    background: palettes.light.background, surface: palettes.light.surface, inset: lightColors.inset, iconSurface: lightColors.inset,
+    menu: palettes.light.surface, featured: lightColors.inset, text: palettes.light.text, cardText: brand.deepBurgundy, muted: palettes.light.muted,
     accent: brand.deepBurgundy, brandAccent: brand.deepBurgundy, focus: brand.olive, brandCaption: palettes.light.muted,
-    border: lightMaterial.cashmere, featuredBorder: lightMaterial.cashmere,
-    feedback: 'rgba(90,11,31,0.08)', terminal: dashboardColors.terminal, oliveBadge: lightMaterial.oliveTint,
+    border: lightColors.border, featuredBorder: lightColors.border,
+    feedback: 'rgba(90,11,31,0.08)', terminal: dashboardColors.terminal, oliveBadge: lightColors.oliveWash,
   },
 };
 
@@ -90,12 +116,11 @@ export const libraryPalettes = {
   },
   light: {
     ...homePalettes.light,
-    inset: '#F0EDE5',
     heading: brand.deepBurgundy,
     cardText: brand.deepBurgundy,
     accent: brand.olive,
-    actionSurface: lightMaterial.oliveTint,
-    filterSelected: '#F0E3E7',
+    actionSurface: lightColors.oliveWash,
+    filterSelected: lightColors.filterSelected,
     filterText: brand.deepBurgundy,
     filterCount: palettes.light.muted,
     filterInactive: palettes.light.muted,

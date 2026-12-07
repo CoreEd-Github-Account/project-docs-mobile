@@ -11,7 +11,7 @@ import { InnerBackButton } from '@/components/inner-back-button';
 import { loadPromptLibrary, promptShareUrl, type Prompt } from '@/lib/prompts';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { dashboard, libraryPalettes, type LibraryColors } from '@/theme/colors';
+import { dashboard, libraryPalettes, lightInnerCard, type LibraryColors } from '@/theme/colors';
 
 type Library = Awaited<ReturnType<typeof loadPromptLibrary>>;
 const { spacing, radius, size, typography } = dashboard;
@@ -118,7 +118,7 @@ function PromptLibrary({ token }: { token: string }) {
   const codeSurface = { backgroundColor: colors.inset };
   const promptSurface = appearance === 'dark'
     ? { backgroundColor: colors.background, borderColor: colors.border }
-    : { backgroundColor: colors.inset, borderColor: colors.border };
+    : lightInnerCard;
   const cardText = { color: colors.cardText };
   const text = { color: colors.text };
   const muted = { color: colors.muted };
@@ -184,7 +184,7 @@ function PromptLibrary({ token }: { token: string }) {
             </View>
             {!!item.description && <Text style={[typography.subtitle, muted]}>{item.description}</Text>}
             <View style={[styles.promptBlock, promptSurface]}>
-              <View style={[styles.promptHeader, { borderBottomColor: promptSurface.borderColor }]}>
+              <View style={[styles.promptHeader, { borderBottomColor: colors.border }]}>
                 <Text style={[styles.promptLabel, muted]}>PROMPT</Text>
                 <CardIconAction
                   colors={colors}

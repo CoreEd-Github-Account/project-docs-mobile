@@ -1,18 +1,25 @@
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable,
-  ScrollView, Text, TextInput, View,
+  ScrollView, StyleSheet, Text, TextInput, View,
   type TextInputProps,
 } from 'react-native';
 import { Link } from 'expo-router';
 import { GlassView } from 'expo-glass-effect';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CardMaterialLayers, getCardMaterial } from '@/components/card-material';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useAuth } from '@/providers/auth-provider';
 import { useAppearance } from '@/providers/appearance-provider';
 import { isAuthConfigured, resetPassword } from '@/lib/auth';
-import { brand, lightMaterial, palettes } from '@/theme/colors';
+import { brand, lightColors, palettes } from '@/theme/colors';
+
+const champagne = '#D9BD85';
+const darkAuthColors = { ...palettes.dark, text: '#F5EBDD', muted: '#BDB5B0' };
+const clearChampagne = '#D9BD8500';
+const horizontalStart = { x: 0, y: 0.5 };
+const horizontalEnd = { x: 1, y: 0.5 };
 
 function Field({ label, colors, trailing, ...props }: TextInputProps & {
   label: string; colors: typeof palettes.light; trailing?: React.ReactNode;
@@ -27,7 +34,7 @@ function Field({ label, colors, trailing, ...props }: TextInputProps & {
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{
           minHeight: 46, borderBottomWidth: 1,
-          borderColor: focused ? colors.accent : colors === palettes.light ? colors.border : 'rgba(230,230,237,0.2)',
+          borderColor: focused ? colors.accent : colors === palettes.light ? lightColors.controlBorder : 'rgba(245,235,221,0.30)',
           paddingLeft: 2, paddingRight: trailing ? 62 : 2, paddingVertical: 11,
           backgroundColor: 'transparent', color: colors.text, fontSize: 15,
         }}
@@ -43,7 +50,10 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const [recoverySuccess, setRecoverySuccess] = useState(false);
   const { appearance } = useAppearance();
   const light = appearance === 'light';
-  const colors = light ? palettes.light : palettes.dark;
+  const refinedAuth = !recovering;
+  const darkLogin = !light && !registering && !recovering;
+  const verticalButton = refinedAuth && (light || darkLogin);
+  const colors = light ? palettes.light : darkAuthColors;
   const { nativeGlass, style: cardMaterial } = getCardMaterial(light, 'auth');
   const insets = useSafeAreaInsets();
   const { signIn } = useAuth();
@@ -94,20 +104,35 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
           keyboardDismissMode="on-drag"
           contentContainerStyle={{
             flexGrow: 1, justifyContent: 'center', alignItems: 'center',
-            paddingHorizontal: 28, paddingTop: insets.top + 72, paddingBottom: insets.bottom + 24, gap: 18,
+            paddingHorizontal: 28,
+            paddingTop: insets.top + (!registering && !recovering ? 56 : 64),
+            paddingBottom: insets.bottom + (!registering && !recovering ? 48 : 24),
+            gap: 16,
           }}
         >
           <ThemeToggle style={{ position: 'absolute', top: insets.top + 8, right: insets.right + 16 }} />
           <View style={[{
-            width: '100%', maxWidth: 300, padding: 22, paddingTop: 32, gap: 12,
+            width: '100%', maxWidth: 300, padding: 22, gap: 12,
             borderRadius: 24,
-          }, cardMaterial]}>
+          }, cardMaterial, refinedAuth && (light ? refinedAuthStyles.lightCard : refinedAuthStyles.darkCard)]}>
             <CardMaterialLayers light={light} nativeGlass={nativeGlass} radius={24} />
-            {recovering && <View style={{ gap: 8 }}>
-              <Text accessibilityRole="header" style={{ color: colors.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.6, textAlign: 'center' }}>
-                {recovering ? 'Reset password' : registering ? 'Sign up' : 'Login'}
+            {refinedAuth && (
+              <>
+                <LinearGradient pointerEvents="none" colors={light
+                  ? ['#9D7E5000', '#9D7E505C', '#9D7E5000']
+                  : [clearChampagne, '#D9BD858C', clearChampagne]}
+                  start={horizontalStart} end={horizontalEnd} style={refinedAuthStyles.topHighlight} />
+                <LinearGradient pointerEvents="none" colors={light
+                  ? ['#9D7E5000', '#9D7E5038', '#9D7E5000']
+                  : [clearChampagne, '#D9BD8555', clearChampagne]}
+                  start={horizontalStart} end={horizontalEnd} style={refinedAuthStyles.bottomHighlight} />
+              </>
+            )}
+            {recovering && (
+              <Text accessibilityRole="header" style={{ color: light ? brand.deepBurgundy : colors.text, fontSize: 21, fontWeight: '600', letterSpacing: -0.6, textAlign: 'center' }}>
+                Reset Password
               </Text>
-            </View>}
+            )}
 
             <View style={{ gap: registering ? 10 : 12 }}>
               <Field colors={colors} label="Username or Email"
@@ -179,9 +204,9 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
                 accessibilityHint="Unavailable until secure session storage is configured"
                 style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
                 <View style={{ width: 15, height: 15, borderRadius: 5, borderCurve: 'continuous',
-                  borderWidth: 1, borderColor: light ? colors.border : '#66666D',
-                  backgroundColor: light ? lightMaterial.oat : 'rgba(255,255,255,0.025)' }} />
-                <Text style={{ color: light ? colors.muted : '#85858D', fontSize: 11 }}>Remember me</Text>
+                  borderWidth: 1, borderColor: light ? lightColors.controlBorder : '#66666D',
+                  backgroundColor: light ? lightColors.inset : 'rgba(255,255,255,0.025)' }} />
+                <Text style={{ color: colors.muted, fontSize: 11 }}>Remember me</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={pending}
                 onPress={() => { setRecovering(true); setError(''); setRecoverySuccess(false); setPassword(''); setConfirmation(''); setRecoveryKey(''); }}
@@ -192,32 +217,47 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
 
             {recoverySuccess && <Text accessibilityRole="alert" style={{ color: colors.accent, fontSize: 13 }}>Password reset. You can login now.</Text>}
             {!!error && <Text selectable accessibilityRole="alert" accessibilityLiveRegion="polite"
-              style={{ color: colors.error, fontSize: 14, lineHeight: 21 }}>{error}</Text>}
+              style={{ color: darkLogin ? '#BC6579' : colors.error, fontSize: 14, lineHeight: 21 }}>{error}</Text>}
             {!isAuthConfigured && <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18 }}>
               Connection pending.
             </Text>}
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: pending || !isAuthConfigured || recoverySuccess, busy: pending }}
               disabled={pending || !isAuthConfigured || recoverySuccess} onPress={submit}
               style={({ pressed }) => ({
-                minHeight: 46, borderRadius: 12, borderCurve: 'continuous', backgroundColor: brand.burgundy,
-                backgroundImage: pressed
+                minHeight: 46, borderRadius: 12, borderCurve: 'continuous', backgroundColor: pressed ? lightColors.primaryPressed : brand.deepBurgundy,
+                backgroundImage: refinedAuth ? undefined : light
+                  ? (pressed ? lightColors.primaryPressedGradient : lightColors.primaryGradient)
+                  : pressed
                   ? 'linear-gradient(155deg, #501329 0%, #2D0815 100%)'
                   : 'linear-gradient(155deg, #681C36 0%, #4C1027 42%, #300917 100%)',
-                borderWidth: 1, borderColor: 'rgba(190,130,150,0.18)', overflow: 'hidden',
+                borderWidth: 1, borderColor: `${champagne}85`, overflow: 'hidden',
                 boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.08)',
                 alignItems: 'center', justifyContent: 'center', padding: 12,
               })}>
-              {nativeGlass && <GlassView pointerEvents="none" accessible={false}
+              {({ pressed }) => (<>
+              {refinedAuth && (
+                <LinearGradient pointerEvents="none" colors={['#9D7E50', '#D9BD85', '#8E7149']}
+                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+                  style={refinedAuthStyles.buttonBorder}>
+                  <LinearGradient colors={pressed || pending
+                    ? ['#490D1E', '#390813', '#24060D'] : ['#571024', '#450A18', '#2C0710']}
+                    start={{ x: verticalButton ? 0.5 : 0, y: 0 }}
+                    end={{ x: verticalButton ? 0.5 : 0.7, y: 1 }}
+                    style={refinedAuthStyles.buttonFill} />
+                </LinearGradient>
+              )}
+              {!refinedAuth && nativeGlass && <GlassView pointerEvents="none" accessible={false}
                 glassEffectStyle="clear" tintColor="rgba(60,10,28,0.3)" colorScheme="dark"
                 style={{ position: 'absolute', inset: 0, borderRadius: 12 }} />}
-              <View pointerEvents="none" accessible={false} style={{
+              {!refinedAuth && <View pointerEvents="none" accessible={false} style={{
                 position: 'absolute', inset: 0,
                 backgroundImage: 'linear-gradient(to bottom, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.01) 48%, transparent 52%)',
-              }} />
-              {pending ? <ActivityIndicator color={brand.ivory} accessibilityLabel={registering ? 'Creating account' : 'Logging in'} /> :
-                <Text style={{ color: brand.ivory, fontSize: 15, fontWeight: '600', opacity: !isAuthConfigured ? 0.65 : 1 }}>
+              }} />}
+              {pending ? <ActivityIndicator color={light ? lightColors.surface : brand.ivory} accessibilityLabel={registering ? 'Creating account' : 'Logging in'} /> :
+                <Text style={{ color: light ? lightColors.surface : brand.ivory, fontSize: 15, fontWeight: '600', opacity: !isAuthConfigured ? 0.65 : 1 }}>
                   {recovering ? 'Reset password' : registering ? 'Sign up' : 'Login'}
                 </Text>}
+              </>)}
             </Pressable>
             {recovering && <Pressable accessibilityRole="button" disabled={pending}
               onPress={() => { setRecovering(false); setError(''); setRecoverySuccess(false); setPassword(''); setConfirmation(''); setRecoveryKey(''); }}
@@ -240,3 +280,12 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
       </KeyboardAvoidingView>
   );
 }
+
+const refinedAuthStyles = StyleSheet.create({
+  lightCard: { borderColor: '#BAA47E' },
+  darkCard: { backgroundColor: 'rgba(48,22,28,0.38)', borderColor: '#D9BD855C' },
+  topHighlight: { position: 'absolute', top: 0, left: '12%', right: '12%', height: 1 },
+  bottomHighlight: { position: 'absolute', bottom: 0, left: '15%', right: '15%', height: 1 },
+  buttonBorder: { position: 'absolute', top: -1, right: -1, bottom: -1, left: -1, borderRadius: 12, padding: 1 },
+  buttonFill: { flex: 1, borderRadius: 11 },
+});

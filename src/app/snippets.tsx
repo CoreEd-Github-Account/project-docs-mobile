@@ -13,7 +13,7 @@ import { InnerBackButton } from '@/components/inner-back-button';
 import { loadSnippetLibrary, snippetShareUrl, type Snippet } from '@/lib/snippets';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, dashboard, libraryPalettes, lightMaterial, type LibraryColors } from '@/theme/colors';
+import { brand, dashboard, libraryPalettes, lightInnerCard, type LibraryColors } from '@/theme/colors';
 
 type Library = Awaited<ReturnType<typeof loadSnippetLibrary>>;
 const { spacing, radius, size, typography } = dashboard;
@@ -145,8 +145,8 @@ function SnippetLibrary({ token, linkedId }: { token: string; linkedId?: string 
   const glassSurface = { ...surface, backgroundColor: `${colors.surface}CC` };
   const codeSurface = { backgroundColor: colors.inset };
   const categoryAccent = appearance === 'light' ? brand.olive : colors.accent;
-  const categorySurface = appearance === 'light' ? lightMaterial.mutedSage : colors.oliveBadge;
-  const categoryBadgeText = appearance === 'light' ? colors.text : categoryAccent;
+  const categorySurface = colors.oliveBadge;
+  const categoryBadgeText = appearance === 'light' ? colors.accent : categoryAccent;
   const cardText = { color: colors.cardText };
   const text = { color: colors.text };
   const muted = { color: colors.muted };
@@ -219,7 +219,8 @@ function SnippetLibrary({ token, linkedId }: { token: string; linkedId?: string 
                 </View>
                 {!!item.description && <Text style={[typography.subtitle, muted]} numberOfLines={2}>{item.description}</Text>}
               </View>
-              <View style={[styles.codePreview, codeSurface]}>
+              <View style={[styles.codePreview, appearance === 'light' ? lightInnerCard : codeSurface]}>
+                {appearance === 'light' && <View pointerEvents="none" accessible={false} style={styles.frostOutline} />}
                 <Text numberOfLines={4} style={[styles.code, text]}>{item.content}</Text>
               </View>
             </Pressable>
@@ -312,6 +313,10 @@ const styles = StyleSheet.create({
   cardTitle: { flexShrink: 1 },
   categoryBadge: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge, fontSize: 12, fontWeight: '600' },
   codePreview: { borderRadius: radius.badge, padding: spacing.sm },
+  frostOutline: {
+    ...StyleSheet.absoluteFill, borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: radius.badge, borderColor: lightInnerCard.borderColor,
+  },
   code: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 13, lineHeight: 19 },
   cardActions: { position: 'absolute', top: spacing.xs, right: spacing.xs, flexDirection: 'row' },
   cardAction: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },

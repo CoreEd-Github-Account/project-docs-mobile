@@ -8,7 +8,7 @@ import { TimeLeftButton } from '@/components/time-left-button';
 import { getDueDateCountdown, getExpenseSchedule, loadExpenses, type Expense } from '@/lib/expenses';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, dashboard, libraryPalettes } from '@/theme/colors';
+import { brand, dashboard, libraryPalettes, lightColors, lightInnerCard } from '@/theme/colors';
 
 const amountFormat = new Intl.NumberFormat('en-PK', {
   minimumFractionDigits: 0, maximumFractionDigits: 2,
@@ -84,11 +84,11 @@ function ExpenseList({ token }: { token: string }) {
   const glass = { ...surface, backgroundColor: `${colors.surface}CC` };
   const inset = { backgroundColor: colors.inset, borderColor: colors.border };
   const muted = { color: colors.muted };
-  const warning = appearance === 'dark' ? '#F4CA82' : '#804900';
+  const warning = appearance === 'dark' ? '#F4CA82' : lightColors.warning;
   const success = appearance === 'dark' ? colors.accent : brand.olive;
-  const danger = appearance === 'dark' ? '#DDA1A9' : '#923D49';
-  const warningTint = appearance === 'dark' ? '#F4CA8214' : '#B7791512';
-  const warningButton = appearance === 'dark' ? '#F4CA8222' : '#B7791526';
+  const danger = appearance === 'dark' ? '#DDA1A9' : lightColors.danger;
+  const warningTint = appearance === 'dark' ? '#F4CA8214' : lightColors.warningSurface;
+  const warningButton = appearance === 'dark' ? '#F4CA8222' : lightColors.border;
 
   return (
     <FlatList
@@ -136,7 +136,7 @@ function ExpenseList({ token }: { token: string }) {
                   <Pressable accessibilityRole="button" accessibilityHint="Shows due and overdue expenses."
                     onPress={() => setFilter('reminder')}
                     style={({ pressed }) => [styles.timerAction, pressed && styles.pressed]}>
-                    <Text style={[styles.timerPill, { color: warning, backgroundColor: warningButton }]}>Filter</Text>
+                    <Text style={[styles.timerPill, { color: warning, backgroundColor: appearance === 'dark' ? warningButton : lightColors.warningSurface }]}>Filter</Text>
                   </Pressable>
                 </View>
               )}
@@ -190,10 +190,10 @@ function ExpenseList({ token }: { token: string }) {
               <Text style={[typography.tile, { color: colors.cardText }]}>{item.name}</Text>
               <View style={styles.metadata}>
                 <Text style={[styles.badge, { color: colors.muted, backgroundColor: `${colors.border}66` }]}>{item.category}</Text>
-                <Text style={[styles.badge, { color: statusColor, backgroundColor: `${statusColor}16` }]}>{status}</Text>
+                <Text style={[styles.badge, { color: statusColor, backgroundColor: appearance === 'dark' ? `${statusColor}16` : paid ? lightColors.oliveWash : daysLeft < 0 ? lightColors.dangerSurface : lightColors.warningSurface }]}>{status}</Text>
               </View>
             </View>
-            <View style={[styles.expenseDetails, inset]}>
+            <View style={[styles.expenseDetails, appearance === 'light' ? lightInnerCard : inset]}>
               <View style={styles.detail}>
                 <Text style={[styles.detailLabel, muted]}>AMOUNT</Text>
                 <Text style={[typography.tile, { color: colors.text }]}>{`PKR ${amountFormat.format(item.amount)}`}</Text>
