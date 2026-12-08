@@ -49,6 +49,41 @@ export async function authenticate(input: AuthInput): Promise<AuthSession> {
     return { token: data.token, user: { id: data.user.id, username: data.user.username } };
 }
 
+/** Validate a saved mobile bearer token through the existing auth endpoint. */
+export async function validateSession(token: string): Promise<AuthSession | null> {
+  if (!isAuthConfigured) throw new Error('Sign in is not connected yet. Please contact the app administrator.');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`${rawUrl.replace(/\/+$/, '')}/api/auth`, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      credentials: 'omit', redirect: 'error', signal: controller.signal,
+    });
+    if (response.status === 401) return null;
+    if (!response.ok) throw new Error('Could not validate the saved session. Please try again.');
+
+    let data: unknown;
+    try { data = await response.json(); }
+    catch { throw new Error('The server returned an unexpected response. Please try again.'); }
+
+    if (!data || typeof data !== 'object' || !('authenticated' in data)) {
+      throw new Error('The server returned an unexpected response. Please try again.');
+    }
+    if (data.authenticated !== true) return null;
+    if (!('user' in data) || !data.user || typeof data.user !== 'object' ||
+        !('id' in data.user) || typeof data.user.id !== 'string' ||
+        !('username' in data.user) || typeof data.user.username !== 'string') {
+      throw new Error('The server returned an unexpected session. Please try again.');
+    }
+    return { token, user: { id: data.user.id, username: data.user.username } };
+  } catch (error) {
+    if (controller.signal.aborted) throw new Error('Session validation timed out. Check your connection and try again.');
+    if (error instanceof TypeError) throw new Error('Cannot reach the server. Check your connection and try again.');
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
+
 export async function resetPassword(username: string, newPassword: string, recoveryKey: string): Promise<void> {
   const data = await authRequest({ action: 'reset', username, newPassword, recoveryKey });
   if (!data || typeof data !== 'object' || !('success' in data) || data.success !== true) {

@@ -2,7 +2,7 @@
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FeatureCard } from '@/components/feature-card';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -144,7 +144,13 @@ export default function Welcome() {
               accessibilityRole="button"
               onFocus={() => setSignOutFocused(true)}
               onBlur={() => setSignOutFocused(false)}
-              onPress={() => { closeMenu(); signOut(); }}
+              onPress={() => {
+                closeMenu();
+                void signOut().catch(() => Alert.alert(
+                  'Session storage issue',
+                  'You are signed out, but the saved session could not be removed from this device.',
+                ));
+              }}
               style={({ pressed }) => [styles.menuItem, pressed && styles.controlPressed]}
             >
               <Text style={styles.menuText}>Sign out</Text>

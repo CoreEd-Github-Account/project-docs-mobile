@@ -48,14 +48,17 @@ function Tile({ tile, scale, clock, onLoadEnd }: {
   );
 }
 
-export function StartupSplash({ onGetStarted }: { onGetStarted: () => void }) {
+export function StartupSplash({ onGetStarted, canContinue = true }: {
+  onGetStarted: () => void;
+  canContinue?: boolean;
+}) {
   const { preferenceReady } = useAppearance();
   const reducedMotion = useReducedMotion();
   const [skipAssembly] = useState(() => assemblyPlayed || reducedMotion);
   const [completedAssets, setCompletedAssets] = useState(0);
   const [artVisible, setArtVisible] = useState(false);
   const [assembled, setAssembled] = useState(skipAssembly);
-  const ready = assembled && preferenceReady && (completedAssets & 1) !== 0;
+  const ready = assembled && preferenceReady && (completedAssets & 1) !== 0 && canContinue;
   const assetMask = skipAssembly ? 1 : 31;
   const assetsReady = (completedAssets & assetMask) === assetMask;
   const clock = useSharedValue(skipAssembly ? assemblyEnd : 0);

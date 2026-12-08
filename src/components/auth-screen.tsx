@@ -50,7 +50,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const [recoverySuccess, setRecoverySuccess] = useState(false);
   const { appearance } = useAppearance();
   const light = appearance === 'light';
-  const refinedAuth = !recovering;
+  const refinedAuth = true;
   const darkLogin = !light && !registering && !recovering;
   const verticalButton = refinedAuth && (light || darkLogin);
   const colors = light ? palettes.light : darkAuthColors;
@@ -64,6 +64,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
   const [recoveryExpanded, setRecoveryExpanded] = useState(false);
   const [showRecoveryKey, setShowRecoveryKey] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const submitting = useRef(false);
@@ -89,7 +90,7 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
       } else await signIn({
         action: mode, username: username.trim(), password,
         ...(registering ? { recoveryKey: recoveryKey.trim() || undefined } : {}),
-      });
+      }, !registering && rememberMe);
       setPassword(''); setConfirmation(''); setRecoveryKey('');
       setRecoveryExpanded(false); setShowRecoveryKey(false);
     } catch (cause) {
@@ -198,15 +199,26 @@ export function AuthScreen({ mode }: { mode: 'login' | 'register' }) {
               flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
               flexWrap: 'wrap', columnGap: 8,
             }}>
-              <Pressable accessibilityRole="checkbox" disabled
+              <Pressable accessibilityRole="checkbox" disabled={pending}
+                onPress={() => setRememberMe(value => !value)}
                 accessibilityLabel="Remember me"
-                accessibilityState={{ disabled: true, checked: false }}
-                accessibilityHint="Unavailable until secure session storage is configured"
-                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-                <View style={{ width: 15, height: 15, borderRadius: 5, borderCurve: 'continuous',
-                  borderWidth: 1, borderColor: light ? lightColors.controlBorder : '#66666D',
-                  backgroundColor: light ? lightColors.inset : 'rgba(255,255,255,0.025)' }} />
-                <Text style={{ color: colors.muted, fontSize: 11 }}>Remember me</Text>
+                accessibilityState={{ disabled: pending, checked: rememberMe }}
+                style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 18, height: 18, borderRadius: 5, borderCurve: 'continuous',
+                  borderWidth: 1.25, borderColor: rememberMe ? '#C6A15B' : '#B89A62',
+                  backgroundColor: 'transparent',
+                  boxShadow: rememberMe ? '0 0 3px rgba(198,161,91,0.18)' : undefined,
+                  alignItems: 'center', justifyContent: 'center' }}>
+                  {rememberMe && <>
+                    <View accessible={false} style={{ position: 'absolute', left: 3.4, top: 8.7,
+                      width: 4, height: 1.7, borderRadius: 1, backgroundColor: '#C6A15B',
+                      boxShadow: '0 0 2px rgba(198,161,91,0.18)', transform: [{ rotate: '45deg' }] }} />
+                    <View accessible={false} style={{ position: 'absolute', left: 5.1, top: 7.4,
+                      width: 7, height: 1.7, borderRadius: 1, backgroundColor: '#C6A15B',
+                      boxShadow: '0 0 2px rgba(198,161,91,0.18)', transform: [{ rotate: '-45deg' }] }} />
+                  </>}
+                </View>
+                <Text style={{ color: colors.muted, fontSize: 14 }}>Remember me</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={pending}
                 onPress={() => { setRecovering(true); setError(''); setRecoverySuccess(false); setPassword(''); setConfirmation(''); setRecoveryKey(''); }}
