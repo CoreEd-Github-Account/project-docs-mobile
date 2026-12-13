@@ -10,7 +10,8 @@ import { InnerBackButton } from '@/components/inner-back-button';
 import { canViewProject, getProjectPreview, getProjectTasks, getProjectTaskStatus, isProjectOwner, loadProjects, type Project } from '@/lib/projects';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { brand, dashboard, libraryPalettes, lightColors, lightInnerCard } from '@/theme/colors';
+import { brand, dashboard, libraryPalettes, lightColors } from '@/theme/colors';
+import { getProjectPreviewCardSurfaces } from '@/theme/project-preview-card';
 
 const { spacing, radius, size, typography } = dashboard;
 const detailViews = [
@@ -109,8 +110,10 @@ function ProjectLibrary({ token }: { token: string }) {
   const query = search.trim().toLowerCase();
   const visible = (library ?? []).filter(project => project.name.toLowerCase().includes(query));
   const surface = { backgroundColor: colors.surface, borderColor: colors.border };
+  const searchSurface = { backgroundColor: colors.surface, borderColor: colors.searchBorder };
   const glass = { ...surface, backgroundColor: `${colors.surface}CC` };
   const inset = { backgroundColor: colors.inset, borderColor: colors.border };
+  const previewCardSurfaces = getProjectPreviewCardSurfaces(colors, appearance);
   const title = { color: colors.heading };
   const text = { color: colors.text };
   const muted = { color: colors.muted };
@@ -183,8 +186,8 @@ function ProjectLibrary({ token }: { token: string }) {
         )}
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[typography.subtitle, muted]}>{feedback}</Text>}
         {view === 'preview' && (
-          <View style={[styles.card, glass, { borderColor: `${colors.border}80` }]}>
-            <View style={[styles.inset, appearance === 'light' ? lightInnerCard : { ...inset, borderColor: `${colors.border}59` }]}>
+          <View style={[styles.card, previewCardSurfaces.outer]}>
+            <View style={[styles.inset, previewCardSurfaces.inner]}>
               {activeProject.sections.length ? activeProject.sections.map((section, index) => (
                 <View key={index} style={[styles.previewSection, index > 0 && {
                   borderTopWidth: StyleSheet.hairlineWidth,
@@ -293,7 +296,7 @@ function ProjectLibrary({ token }: { token: string }) {
             </Text>}
           </View>
           <TextInput accessibilityLabel="Search projects" placeholder="Search projects" placeholderTextColor={colors.muted}
-            value={search} onChangeText={setSearch} autoCorrect={false} style={[styles.search, surface, text]} />
+            value={search} onChangeText={setSearch} autoCorrect={false} style={[styles.search, searchSurface, text]} />
           {!!error && (
             <View style={styles.group}>
               <Text accessibilityRole="alert" style={[typography.subtitle, text]}>{error}</Text>

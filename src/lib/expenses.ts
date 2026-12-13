@@ -8,6 +8,9 @@ export type Expense = {
   paidMonth?: string | null;
 };
 
+export type ExpenseDraft = Omit<Expense, 'id'> & { id?: string };
+export type ExpenseLibrary = { expenses: Expense[]; categories: string[] };
+
 const apiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '') ?? '';
 const dateFormat = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const millisecondsPerDay = 86400000;
@@ -21,8 +24,20 @@ function isExpense(value: unknown): value is Expense {
     (item.paidMonth == null || typeof item.paidMonth === 'string');
 }
 
-export async function loadExpenses(token: string, signal: AbortSignal): Promise<Expense[]> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function ensureExpensesApiConfigured() {
   if (!/^https:\/\/[^\s]+$/i.test(apiUrl)) throw new Error('Expenses are not connected yet.');
+}
+
+function responseError(result: unknown, fallback: string) {
+  return isRecord(result) && typeof result.error === 'string' ? result.error : fallback;
+}
+
+export async function loadExpenses(token: string, signal: AbortSignal): Promise<ExpenseLibrary> {
+  ensureExpensesApiConfigured();
   const response = await fetch(`${apiUrl}/api/expenses`, {
     method: 'GET',
     headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
@@ -34,11 +49,75 @@ export async function loadExpenses(token: string, signal: AbortSignal): Promise<
   if (!response.ok) throw new Error('Could not load expenses. Please try again.');
 
   const data: unknown = await response.json();
-  if (typeof data !== 'object' || data === null || !('expenses' in data) ||
-      !Array.isArray(data.expenses) || !data.expenses.every(isExpense)) {
+  if (!isRecord(data) || !Array.isArray(data.expenses) || !data.expenses.every(isExpense) ||
+      !Array.isArray(data.categories) || !data.categories.every(category => typeof category === 'string')) {
     throw new Error('The server returned an unexpected Expenses response.');
   }
-  return data.expenses;
+  return { expenses: data.expenses, categories: data.categories };
+}
+
+export async function saveExpense(token: string, draft: ExpenseDraft, signal: AbortSignal): Promise<Expense> {
+  ensureExpensesApiConfigured();
+  const response = await fetch(`${apiUrl}/api/expenses`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    credentials: 'omit',
+    redirect: 'error',
+    signal,
+    body: JSON.stringify(draft),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (response.status === 401) throw new Error('Your session has expired. Sign in again to save expenses.');
+  if (!response.ok) throw new Error(responseError(result, 'Could not save the expense. Please try again.'));
+  if (!isRecord(result) || result.success !== true || !isExpense(result.expense)) {
+    throw new Error('The server returned an unexpected Expenses response.');
+  }
+  return result.expense;
+}
+
+export async function addExpenseCategory(token: string, categoryName: string, signal: AbortSignal): Promise<string[]> {
+  ensureExpensesApiConfigured();
+  const response = await fetch(`${apiUrl}/api/expenses`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    credentials: 'omit',
+    redirect: 'error',
+    signal,
+    body: JSON.stringify({ action: 'add_category', categoryName }),
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (response.status === 401) throw new Error('Your session has expired. Sign in again to save categories.');
+  if (!response.ok) throw new Error(responseError(result, 'Could not save the category. Please try again.'));
+  if (!isRecord(result) || result.success !== true || typeof result.category !== 'string' ||
+      !Array.isArray(result.categories) || !result.categories.every(category => typeof category === 'string')) {
+    throw new Error('The server returned an unexpected Expenses response.');
+  }
+  return result.categories;
+}
+
+export async function deleteExpense(token: string, id: string, signal: AbortSignal): Promise<void> {
+  ensureExpensesApiConfigured();
+  const response = await fetch(`${apiUrl}/api/expenses?id=${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+    credentials: 'omit',
+    redirect: 'error',
+    signal,
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (response.status === 401) throw new Error('Your session has expired. Sign in again to delete expenses.');
+  if (!response.ok) throw new Error(responseError(result, 'Could not delete the expense. Please try again.'));
+  if (!isRecord(result) || result.success !== true || result.id !== id) {
+    throw new Error('The server returned an unexpected Expenses response.');
+  }
 }
 
 export function getExpenseSchedule(expense: Expense, today: Date) {
