@@ -9,14 +9,16 @@ export function getCardMaterial(light: boolean, variant: 'auth' | 'tile') {
     borderCurve: 'continuous',
     overflow: 'hidden',
     backgroundColor: light
-      ? palettes.light.surface
+      ? tile ? `${palettes.light.surface}66` : palettes.light.surface
       : nativeGlass ? 'transparent' : tile ? 'rgba(22,18,23,0.40)' : 'rgba(22,18,23,0.32)',
     borderWidth: 1,
     borderColor: light
-      ? (tile ? `${palettes.light.border}B8` : palettes.light.border)
+      ? (tile ? `${palettes.light.border}2B` : palettes.light.border)
       : (tile ? 'rgba(245,235,242,0.17)' : 'rgba(245,235,242,0.23)'),
     boxShadow: light
-      ? (tile ? '0 3px 12px rgba(86,76,59,0.07)' : '0 12px 32px rgba(86,76,59,0.12)')
+      ? (tile
+        ? 'inset 0 1px 0 rgba(255,255,255,0.18), 0 3px 12px rgba(86,76,59,0.12)'
+        : '0 12px 32px rgba(86,76,59,0.12)')
       : (tile
         ? 'inset 0 1px 0 rgba(255,255,255,0.18), 0 3px 12px rgba(0,0,0,0.12)'
         : 'inset 0 1px 0 rgba(255,255,255,0.18), 0 12px 32px rgba(0,0,0,0.22)'),
@@ -31,10 +33,10 @@ export function CardMaterialLayers({ light, nativeGlass, radius, variant = 'auth
   radius: number;
   variant?: 'auth' | 'tile';
 }) {
-  if (light) return null;
+  if (light && variant !== 'tile') return null;
   return (
     <>
-      {nativeGlass && (
+      {!light && nativeGlass && (
         <GlassView pointerEvents="none" accessible={false}
           glassEffectStyle="regular"
           tintColor={variant === 'tile' ? 'rgba(24,16,23,0.28)' : 'rgba(24,16,23,0.22)'}

@@ -787,7 +787,6 @@ function SnippetLibrary({ token, linkedId }: { token: string; linkedId?: string 
                 onPress={() => setSelected(item)}
                 style={({ pressed }) => [styles.codePreview, appearance === 'light' ? lightInnerCard : codeSurface,
                   pressed && { backgroundColor: colors.menu }]}>
-                {appearance === 'light' && <View pointerEvents="none" accessible={false} style={styles.frostOutline} />}
                 <Text numberOfLines={4} style={[styles.code, text]}>{item.content}</Text>
               </Pressable>
             </View>
@@ -1100,10 +1099,6 @@ const styles = StyleSheet.create({
   cardDescription: { fontSize: 12, lineHeight: 21 },
   categoryBadge: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge, fontSize: 12, fontWeight: '600' },
   codePreview: { borderRadius: radius.badge, padding: spacing.compact },
-  frostOutline: {
-    ...StyleSheet.absoluteFill, borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.badge, borderColor: lightInnerCard.borderColor,
-  },
   code: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 13, lineHeight: 20 },
   cardActions: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.xs },
   cardAction: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },

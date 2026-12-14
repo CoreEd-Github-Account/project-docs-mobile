@@ -20,7 +20,7 @@ export function FeatureIcon({ icon, light }: { icon: Feature['icon']; light: boo
       width: dashboard.size.moduleBadge, height: dashboard.size.moduleBadge, borderRadius: 10,
       backgroundColor: `${colors.iconSurface}88`,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: light ? `${colors.border}8C` : 'rgba(250,248,245,0.15)',
+      borderColor: light ? `${colors.border}26` : 'rgba(250,248,245,0.15)',
       overflow: 'hidden',
       alignItems: 'center', justifyContent: 'center',
     }}>

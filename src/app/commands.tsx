@@ -450,7 +450,6 @@ function CommandLibrary({ token }: { token: string }) {
             </View>
             {!!item.title && <Text style={[typography.subtitle, styles.cardTitle, cardText]}>{item.title}</Text>}
             <View style={[styles.codeBlock, appearance === 'light' ? lightInnerCard : codeSurface]}>
-              {appearance === 'light' && <View pointerEvents="none" accessible={false} style={styles.frostOutline} />}
               <Text selectable style={[styles.code, text]}>
                 {highlightCommand(item.command).map(token => (
                   <Text key={token.offset} style={{ color: commandColors.syntax[token.kind] }}>
@@ -701,10 +700,6 @@ const styles = StyleSheet.create({
   cardTitle: { alignSelf: 'stretch', fontSize: 12 },
   categoryBadge: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge, fontSize: 12, fontWeight: '600' },
   codeBlock: { borderRadius: radius.badge, padding: spacing.sm },
-  frostOutline: {
-    ...StyleSheet.absoluteFill, borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: radius.badge, borderColor: lightInnerCard.borderColor,
-  },
   code: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }), fontSize: 13, lineHeight: 26 },
   cardActions: { position: 'absolute', top: spacing.xs, right: spacing.xs, flexDirection: 'row' },
   cardAction: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
