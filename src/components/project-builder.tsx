@@ -3,10 +3,12 @@ import * as Clipboard from 'expo-clipboard';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Project } from '@/lib/projects';
 import { dashboard, type LibraryColors } from '@/theme/colors';
+import { getProjectPreviewCardSurfaces } from '@/theme/project-preview-card';
 
 type ProjectBuilderProps = {
   project: Project;
   colors: LibraryColors;
+  appearance: 'light' | 'dark';
   onSave: (project: Project) => Promise<Project>;
   canDelete: boolean;
 };
@@ -14,7 +16,7 @@ type ProjectBuilderProps = {
 const { spacing, radius, size, typography } = dashboard;
 const standardHeadings = ['PORT', 'Live URL', 'Admin Credentials', 'Build Command'];
 
-export function ProjectBuilder({ project, colors, onSave, canDelete }: ProjectBuilderProps) {
+export function ProjectBuilder({ project, colors, appearance, onSave, canDelete }: ProjectBuilderProps) {
   const [draft, setDraft] = useState(project);
   const [newHeading, setNewHeading] = useState('');
   const [saving, setSaving] = useState(false);
@@ -65,10 +67,12 @@ export function ProjectBuilder({ project, colors, onSave, canDelete }: ProjectBu
     }
   };
 
+  const cardSurfaces = getProjectPreviewCardSurfaces(colors, appearance);
   const inputStyle = [styles.input, { backgroundColor: colors.inset, borderColor: colors.border, color: colors.text }];
+  const sectionInputStyle = [styles.input, { backgroundColor: colors.inset, borderColor: cardSurfaces.inner.borderColor, color: colors.text }];
   return (
     <View style={styles.container}>
-      <View style={[styles.card, { backgroundColor: `${colors.surface}CC`, borderColor: `${colors.border}80` }]}>
+      <View style={[styles.card, cardSurfaces.outer]}>
         <View style={styles.header}>
           <View style={styles.flex}>
             <Text style={[typography.tile, { color: colors.cardText }]}>Template &amp; Specs</Text>
@@ -93,10 +97,10 @@ export function ProjectBuilder({ project, colors, onSave, canDelete }: ProjectBu
             <Text style={[typography.subtitle, { color: colors.muted }]}>No sections added yet.</Text>
           </View>
         ) : draft.sections.map(section => (
-          <View key={section.id} style={[styles.section, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+          <View key={section.id} style={[styles.section, cardSurfaces.inner]}>
             <View style={styles.sectionHeader}>
               <TextInput accessibilityLabel="Section heading" value={section.heading} onChangeText={heading => updateSection(section.id, { heading })}
-                placeholder="Section heading" placeholderTextColor={colors.muted} style={[inputStyle, styles.sectionHeading]} />
+                placeholder="Section heading" placeholderTextColor={colors.muted} style={[sectionInputStyle, styles.sectionHeading]} />
               <Pressable accessibilityRole="button" accessibilityLabel={`Copy ${section.heading} section`} onPress={() => void copySection(section.heading, section.content)} style={styles.iconButton}>
                 <Text style={[styles.iconText, { color: colors.accent }]}>⧉</Text>
               </Pressable>
@@ -107,7 +111,7 @@ export function ProjectBuilder({ project, colors, onSave, canDelete }: ProjectBu
             <TextInput accessibilityLabel={`${section.heading} content`} value={section.content}
               onChangeText={content => updateSection(section.id, { content })} placeholder="Write section content…"
               placeholderTextColor={colors.muted} multiline textAlignVertical="top"
-              style={[inputStyle, styles.contentInput]} />
+              style={[sectionInputStyle, styles.contentInput]} />
           </View>
         ))}
         {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}

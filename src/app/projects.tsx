@@ -4,10 +4,10 @@ import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { Redirect, router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { ActivityIndicator, Alert, BackHandler, FlatList, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, BackHandler, FlatList, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { StyleProp, TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CategoryFilters } from '@/components/category-filters';
+import { GildedButton } from '@/components/gilded-button';
 import { InnerBackButton } from '@/components/inner-back-button';
 import { ProjectBuilder } from '@/components/project-builder';
 import { ProjectBulkOpener } from '@/components/project-bulk-opener';
@@ -19,7 +19,7 @@ import { canDeleteProject, canEditProject, canViewProject, getProjectPreview, is
 import { createProjectShare } from '@/lib/project-tools';
 import { useAppearance } from '@/providers/appearance-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { dashboard, libraryPalettes } from '@/theme/colors';
+import { dashboard, darkMaterial, libraryPalettes, palettes } from '@/theme/colors';
 import { getProjectPreviewCardSurfaces } from '@/theme/project-preview-card';
 
 const { spacing, radius, size, typography } = dashboard;
@@ -30,6 +30,13 @@ const detailViews: { id: ProjectViewTab; label: string }[] = [
   { id: 'documents', label: 'Documents' },
   { id: 'tasks', label: 'Tasks' },
 ];
+const detailViewIcons = {
+  builder: { ios: 'cube.box', android: 'view_in_ar', web: 'view_in_ar' },
+  preview: { ios: 'play', android: 'play_arrow', web: 'play_arrow' },
+  bulk_opener: { ios: 'square.3.layers.3d', android: 'layers', web: 'layers' },
+  documents: { ios: 'doc.text', android: 'description', web: 'description' },
+  tasks: { ios: 'checkmark.circle', android: 'task_alt', web: 'task_alt' },
+} as const;
 function createProjectDraft(draft: ProjectDraft, userId: string): Project {
   const suffix = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
   return {
@@ -68,7 +75,16 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
   const [formVisible, setFormVisible] = useState(false);
   const [formProject, setFormProject] = useState<Project | null>(null);
   const [showAccess, setShowAccess] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
   const request = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void AccessibilityInfo.isReduceMotionEnabled().then(value => { if (active) setReduceMotion(value); }).catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', value => { if (active) setReduceMotion(value); });
+    return () => { active = false; subscription.remove(); };
+  }, []);
 
   const refresh = useCallback(async () => {
     request.current?.abort();
@@ -130,8 +146,13 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
   const query = search.trim().toLowerCase();
   const visible = (library ?? []).filter(project => project.name.toLowerCase().includes(query));
   const surface = { backgroundColor: colors.surface, borderColor: colors.border };
-  const searchSurface = { backgroundColor: colors.surface, borderColor: colors.searchBorder };
+  const errorColor = appearance === 'light' ? palettes.light.error : palettes.dark.error;
+  const searchFieldSurface = {
+    backgroundColor: appearance === 'light' ? colors.surface : colors.inset,
+    borderColor: searchFocused ? colors.accent : colors.searchBorder,
+  };
   const glass = { ...surface, backgroundColor: colors.surface + 'CC' };
+  const listCard = { ...glass, borderColor: appearance === 'light' ? colors.border : `${darkMaterial.brushedGold}38` };
   const inset = { backgroundColor: colors.inset, borderColor: colors.border };
   const previewCardSurfaces = getProjectPreviewCardSurfaces(colors, appearance);
   const title = { color: colors.heading };
@@ -269,59 +290,79 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
     return (
       <ScrollView key={activeProject.id} contentContainerStyle={[styles.content, bodyInsets]} keyboardShouldPersistTaps="handled">
         <InnerBackButton label="Back to Projects" appearance={appearance} onPress={closeDetail} />
-        <View style={styles.detailHeading}>
-          <View style={styles.title}>
-            <Text accessibilityRole="header" style={[typography.hero, styles.projectTitle, title]}>{activeProject.name}</Text>
-            <Text style={[styles.badge, inset, muted]}>{isProjectOwner(activeProject) ? 'Owned project' : 'Shared project'}</Text>
+        <View style={styles.projectDetailStack}>
+          <View style={styles.projectHeader}>
+            <View style={styles.projectTitleBlock}>
+              <Text accessibilityRole="header" numberOfLines={1} ellipsizeMode="tail"
+                style={[typography.hero, styles.projectTitle, title]}>{activeProject.name}</Text>
+              <Text style={[styles.badge, inset, muted]}>{isProjectOwner(activeProject) ? 'Owned project' : 'Shared project'}</Text>
+            </View>
+            <View style={styles.projectActionRow}>
+              <View style={styles.detailActions}>
+                {canEdit && canViewProject(activeProject, 'builder') && <Pressable accessibilityRole="button" accessibilityLabel="Edit project" onPress={() => openEdit(activeProject)} style={styles.iconAction}>
+                  <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={18} tintColor={colors.accent} />
+                </Pressable>}
+                {canManageAccess && <Pressable accessibilityRole="button" accessibilityLabel="Manage project access"
+                  onPress={() => setShowAccess(value => !value)} style={styles.iconAction}>
+                  <SymbolView name={{ ios: 'person.2', android: 'group', web: 'group' }} size={18} tintColor={colors.accent} />
+                </Pressable>}
+              </View>
+              <View style={styles.previewActions}>
+                {view === 'preview' && <Pressable accessibilityRole="button" accessibilityLabel="Copy project preview"
+                  onPress={() => void copyPreview()} style={styles.iconAction}>
+                  <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
+                    <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }}
+                      size={17} tintColor={colors.accent} />
+                  </View>
+                </Pressable>}
+                {canViewProject(activeProject, 'preview') && <Pressable accessibilityRole="button" accessibilityLabel="Create share link"
+                  onPress={() => void shareProject(activeProject)} style={styles.iconAction}>
+                  <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
+                    <SymbolView name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }}
+                      size={17} tintColor={colors.accent} />
+                  </View>
+                </Pressable>}
+                {view === 'preview' && <Pressable accessibilityRole="button" accessibilityLabel="Export project preview"
+                  onPress={() => void exportPreview()} style={styles.iconAction}>
+                  <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
+                    <SymbolView name={{ ios: 'arrow.down.doc', android: 'download', web: 'download' }}
+                      size={17} tintColor={colors.accent} />
+                  </View>
+                </Pressable>}
+              </View>
+              {canDelete && <Pressable accessibilityRole="button" accessibilityLabel="Delete project" onPress={() => deleteProject(activeProject)} style={styles.iconAction}>
+                <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={colors.accent} />
+              </Pressable>}
+            </View>
           </View>
-          <View style={styles.detailActions}>
-            {canEdit && canViewProject(activeProject, 'builder') && <Pressable accessibilityRole="button" accessibilityLabel="Edit project" onPress={() => openEdit(activeProject)} style={styles.iconAction}>
-              <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={18} tintColor={colors.accent} />
-            </Pressable>}
-            {canViewProject(activeProject, 'preview') && <Pressable accessibilityRole="button" accessibilityLabel="Create share link"
-              onPress={() => void shareProject(activeProject)} style={styles.iconAction}>
-              <SymbolView name={{ ios: 'square.and.arrow.up', android: 'share', web: 'share' }} size={18} tintColor={colors.accent} />
-            </Pressable>}
-            {canManageAccess && <Pressable accessibilityRole="button" accessibilityLabel="Manage project access"
-              onPress={() => setShowAccess(value => !value)} style={styles.iconAction}>
-              <SymbolView name={{ ios: 'person.2', android: 'group', web: 'group' }} size={18} tintColor={colors.accent} />
-            </Pressable>}
-            {canDelete && <Pressable accessibilityRole="button" accessibilityLabel="Delete project" onPress={() => deleteProject(activeProject)} style={styles.iconAction}>
-              <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={18} tintColor={colors.accent} />
-            </Pressable>}
-          </View>
-        </View>
 
-        {views.length > 0 ? (
-          <View style={styles.actionRow}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filters}>
-              <CategoryFilters appearance={appearance} options={views} selected={view ?? null}
-                onSelect={next => { setSelectedView(next as ProjectViewTab); setFeedback(''); }} />
-            </ScrollView>
-            {view === 'preview' && <Pressable accessibilityRole="button" accessibilityLabel="Copy project preview"
-              onPress={() => void copyPreview()} style={styles.iconAction}>
-              <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
-                <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }}
-                  size={17} tintColor={colors.accent} />
-              </View>
-            </Pressable>}
-            {view === 'preview' && <Pressable accessibilityRole="button" accessibilityLabel="Export project preview"
-              onPress={() => void exportPreview()} style={styles.iconAction}>
-              <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
-                <SymbolView name={{ ios: 'arrow.down.doc', android: 'download', web: 'download' }}
-                  size={17} tintColor={colors.accent} />
-              </View>
-            </Pressable>}
-          </View>
-        ) : (
-          <View style={[styles.card, glass]}>
-            <Text style={[typography.subtitle, muted]}>No project modules are available to your account.</Text>
-          </View>
-        )}
+          {views.length > 0 ? (
+            <View style={[styles.moduleRail, { backgroundColor: colors.surface + 'CC', borderColor: `${colors.border}80` }]}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.moduleTabRow}>
+                {views.map(item => {
+                  const selected = view === item.id;
+                  const tabColor = selected ? colors.filterText : colors.filterInactive;
+                  return <Pressable key={item.id} accessibilityRole="button" accessibilityState={{ selected }}
+                    accessibilityLabel={item.label} onPress={() => { setSelectedView(item.id); setFeedback(''); }}
+                    style={({ pressed }) => [styles.moduleTab, selected && { backgroundColor: colors.filterSelected }, pressed && styles.pressed]}>
+                    <SymbolView name={detailViewIcons[item.id]} size={19} tintColor={tabColor} />
+                    <Text numberOfLines={2} style={[styles.moduleTabLabel, { color: tabColor }]}>{item.label}</Text>
+                    <View style={[styles.moduleTabIndicator, { backgroundColor: selected ? `${darkMaterial.brushedGold}BB` : 'transparent' }]} />
+                  </Pressable>;
+                })}
+              </ScrollView>
+            </View>
+          ) : (
+            <View style={[styles.card, glass]}>
+              <Text style={[typography.subtitle, muted]}>No project modules are available to your account.</Text>
+            </View>
+          )}
+        </View>
 
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[typography.subtitle, muted]}>{feedback}</Text>}
 
-        {view === 'builder' && <ProjectBuilder project={activeProject} colors={colors} onSave={saveBuilder} canDelete={canDelete} />}
+        {view === 'builder' && <ProjectBuilder project={activeProject} colors={colors} appearance={appearance}
+          onSave={saveBuilder} canDelete={canDelete} />}
         {view === 'preview' && (
           <View style={[styles.card, previewCardSurfaces.outer]}>
             <View style={[styles.inset, previewCardSurfaces.inner]}>
@@ -345,7 +386,7 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
           canEdit={canEdit} canDelete={canDelete} />}
         {view === 'documents' && <ProjectDocuments project={activeProject} token={token} userId={userId}
           colors={colors} canEdit={canEdit} canDelete={canDelete} />}
-        {view === 'tasks' && <ProjectTasks project={activeProject} token={token} colors={colors}
+        {view === 'tasks' && <ProjectTasks project={activeProject} token={token} colors={colors} appearance={appearance}
           canEdit={canEdit} canDelete={canDelete} onProjectSaved={saveBuilder} />}
 
         {showAccess && canManageAccess && <ProjectCollaboration project={activeProject} token={token}
@@ -359,8 +400,8 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
       <FlatList
         data={visible}
         keyExtractor={item => item.id}
-        refreshing={loading && library !== null}
-        onRefresh={() => void refresh()}
+        refreshControl={<RefreshControl refreshing={loading && library !== null} onRefresh={() => void refresh()}
+          tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surface} />}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, styles.projectList, bodyInsets]}
         ListHeaderComponent={
@@ -368,59 +409,119 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
             <InnerBackButton label="Back to Home" appearance={appearance}
               onPress={() => router.canGoBack() ? router.back() : router.replace('/welcome')} />
             <View style={styles.listHeading}>
-              <View style={styles.title}>
+              <View style={styles.headingGroup}>
                 <Text accessibilityRole="header" style={[typography.hero, title]}>Projects</Text>
-                {library && <Text accessibilityLabel={library.length + ' projects'} style={[styles.badge, inset, muted]}>
-                  {library.length}
+                {library && <Text accessibilityLabel={`${library.length} ${library.length === 1 ? 'Project' : 'Projects'}`}
+                  style={[styles.countPill, { backgroundColor: colors.oliveBadge, borderColor: `${colors.accent}33`, color: colors.accent }]}>
+                  {library.length} {library.length === 1 ? 'Project' : 'Projects'}
                 </Text>}
               </View>
-              <Pressable accessibilityRole="button" onPress={openCreate}
-                style={({ pressed }) => [styles.newButton, { backgroundColor: colors.accent, opacity: pressed ? 0.76 : 1 }]}>
-                <SymbolView name={{ ios: 'plus', android: 'add', web: 'add' }} size={18} tintColor="#fff" />
-                <Text style={styles.newButtonText}>New Project</Text>
-              </Pressable>
+              <GildedButton label="New Project" size="compact" onPress={openCreate}
+                icon={{ ios: 'plus', android: 'add', web: 'add' }} />
             </View>
-            <TextInput accessibilityLabel="Search projects" placeholder="Search projects" placeholderTextColor={colors.muted}
-              value={search} onChangeText={setSearch} autoCorrect={false} style={[styles.search, searchSurface, text]} />
+            <View style={[styles.searchField, searchFieldSurface]}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} tintColor={colors.muted} size={18} />
+              </View>
+              <TextInput accessibilityLabel="Search projects" accessibilityHint="Filters projects by name"
+                placeholder="Search projects" placeholderTextColor={colors.muted}
+                value={search} onChangeText={setSearch}
+                onFocus={() => setSearchFocused(true)} onBlur={() => setSearchFocused(false)}
+                autoCorrect={false} returnKeyType="search" style={[styles.searchInput, text]} />
+              {!!search && (
+                <Pressable accessibilityRole="button" accessibilityLabel="Clear project search" hitSlop={4}
+                  onPress={() => setSearch('')}
+                  style={({ pressed }) => [styles.searchClear, pressed && { backgroundColor: colors.oliveBadge }]}>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel', web: 'cancel' }} tintColor={colors.muted} size={18} />
+                  </View>
+                </Pressable>
+              )}
+            </View>
             {!!error && (
-              <View style={styles.group}>
-                <Text accessibilityRole="alert" style={[typography.subtitle, text]}>{error}</Text>
-                <Pressable accessibilityRole="button" onPress={() => void refresh()} style={[styles.retry, surface]}>
-                  <Text style={[typography.subtitle, text]}>Try again</Text>
+              <View style={[styles.feedbackCard, { backgroundColor: colors.surface, borderColor: `${errorColor}55` }]}>
+                <View style={styles.feedbackRow}>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <SymbolView name={{ ios: 'exclamationmark.triangle', android: 'warning', web: 'warning' }} size={17} tintColor={errorColor} />
+                  </View>
+                  <Text accessibilityRole="alert" style={[typography.subtitle, text, styles.feedbackMessage]}>{error}</Text>
+                </View>
+                <Pressable accessibilityRole="button" onPress={() => void refresh()}
+                  style={({ pressed }) => [styles.retry, { borderColor: `${errorColor}88` }, pressed && styles.pressedSoft]}>
+                  <Text style={[typography.subtitle, { color: errorColor, fontWeight: '600' }]}>Try again</Text>
                 </Pressable>
               </View>
             )}
           </View>
         }
         ListEmptyComponent={loading && !library
-          ? <ActivityIndicator accessibilityLabel="Loading projects" color={colors.accent} />
+          ? <ProjectListSkeleton reduceMotion={reduceMotion}
+              cardStyle={{ backgroundColor: colors.surface + 'CC', borderColor: listCard.borderColor }}
+              blockStyle={{ backgroundColor: colors.muted + '33' }} />
           : library && !error
-            ? <View style={[styles.card, glass]}><Text style={[typography.subtitle, muted]}>
-                {library.length ? 'No matching projects.' : 'No projects saved yet.'}
-              </Text></View>
+            ? (library.length
+              ? <View style={[styles.emptyCard, listCard]}>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                    style={[styles.emptyIconSurface, { backgroundColor: colors.actionSurface }]}>
+                    <SymbolView name={{ ios: 'magnifyingglass', android: 'search', web: 'search' }} size={20} tintColor={colors.accent} />
+                  </View>
+                  <Text style={[styles.emptyTitle, { color: colors.cardText }]}>No matching projects</Text>
+                  <Text style={[styles.emptyText, muted]}>
+                    {search.trim() ? `No projects match “${search.trim()}”. Try a different name.` : 'No projects match your search.'}
+                  </Text>
+                  <Pressable accessibilityRole="button" onPress={() => setSearch('')}
+                    style={({ pressed }) => [styles.emptyAction, { backgroundColor: colors.actionSurface, borderColor: colors.border }, pressed && styles.pressedSoft]}>
+                    <Text style={[styles.emptyActionText, { color: colors.accent }]}>Clear search</Text>
+                  </Pressable>
+                </View>
+              : <View style={[styles.emptyCard, listCard]}>
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                    style={[styles.emptyIconSurface, { backgroundColor: colors.actionSurface }]}>
+                    <SymbolView name={{ ios: 'folder.badge.plus', android: 'create_new_folder', web: 'create_new_folder' }} size={20} tintColor={colors.accent} />
+                  </View>
+                  <Text style={[styles.emptyTitle, { color: colors.cardText }]}>No projects yet</Text>
+                  <Text style={[styles.emptyText, muted]}>Create your first project to get started.</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="New Project" onPress={openCreate}
+                    style={({ pressed }) => [styles.emptyAction, { backgroundColor: colors.actionSurface, borderColor: colors.border }, pressed && styles.pressedSoft]}>
+                    <Text style={[styles.emptyActionText, { color: colors.accent }]}>New Project</Text>
+                  </Pressable>
+                </View>)
             : undefined}
         renderItem={({ item }) => (
-          <View style={[styles.card, styles.projectRow, glass]}>
+          <View style={[styles.card, styles.projectRow, listCard]}>
             <Pressable accessibilityRole="button" accessibilityLabel={'Open ' + item.name}
               onPress={() => { setSelectedId(item.id); setSelectedView(null); setFeedback(''); setShowAccess(false); }}
-              style={({ pressed }) => [styles.projectOpen, pressed && styles.pressed]}>
-              <View style={[styles.iconSurface, { backgroundColor: colors.actionSurface }]}>
+              style={({ pressed }) => [styles.projectOpen, pressed && styles.rowPressed]}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                style={[styles.folderTile, { backgroundColor: colors.actionSurface }]}>
                 <SymbolView name={{ ios: 'folder', android: 'folder', web: 'folder' }} size={18} tintColor={colors.accent} />
               </View>
               <View style={styles.title}>
                 <Text numberOfLines={2} style={[typography.tile, { color: colors.cardText }]}>{item.name}</Text>
-                <Text style={[styles.accessBadge, inset, muted]}>{isProjectOwner(item) ? 'Owned' : 'Shared'}</Text>
+                <Text style={[styles.accessBadge, { backgroundColor: colors.inset, borderColor: colors.border }, muted]}>{isProjectOwner(item) ? 'Owned' : 'Shared'}</Text>
               </View>
-              <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={17} tintColor={colors.muted} />
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }} size={17} tintColor={colors.muted} />
+              </View>
             </Pressable>
             {canEditProject(item) && canViewProject(item, 'builder') && <Pressable accessibilityRole="button" accessibilityLabel={'Edit ' + item.name}
-              onPress={() => openEdit(item)} style={styles.listIconAction}>
-              <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={17} tintColor={colors.accent} />
+              onPress={() => openEdit(item)}
+              style={({ pressed }) => [styles.listIconAction, pressed && { backgroundColor: colors.oliveBadge }]}>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={17} tintColor={colors.accent} />
+              </View>
             </Pressable>}
-            {canDeleteProject(item) && <Pressable accessibilityRole="button" accessibilityLabel={'Delete ' + item.name}
-              onPress={() => deleteProject(item)} style={styles.listIconAction}>
-              <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={17} tintColor={colors.accent} />
-            </Pressable>}
+            {canDeleteProject(item) && <>
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+                style={[styles.actionDivider, { backgroundColor: `${colors.border}55` }]} />
+              <Pressable accessibilityRole="button" accessibilityLabel={'Delete ' + item.name}
+                onPress={() => deleteProject(item)}
+                style={({ pressed }) => [styles.listIconAction, pressed && { backgroundColor: errorColor + '1A' }]}>
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={17} tintColor={colors.accent} />
+                </View>
+              </Pressable>
+            </>}
           </View>
         )}
       />
@@ -428,6 +529,39 @@ function ProjectLibrary({ token, userId }: { token: string; userId: string }) {
         onCancel={() => { setFormVisible(false); setFormProject(null); }}
         onSave={saveForm} />}
     </>
+  );
+}
+
+function ProjectListSkeleton({ reduceMotion, cardStyle, blockStyle }: {
+  reduceMotion: boolean;
+  cardStyle: { backgroundColor: string; borderColor: string };
+  blockStyle: { backgroundColor: string };
+}) {
+  const [opacity] = useState(() => new Animated.Value(0.55));
+
+  useEffect(() => {
+    if (reduceMotion) { opacity.setValue(0.8); return; }
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(opacity, { toValue: 0.95, duration: 800, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 0.55, duration: 800, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [opacity, reduceMotion]);
+
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading projects" style={styles.skeletonList}>
+      {[0, 1, 2].map(index => (
+        <Animated.View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={[styles.skeletonCard, cardStyle, { opacity }]}>
+          <View style={[styles.skeletonIcon, blockStyle]} />
+          <View style={styles.skeletonLines}>
+            <View style={[styles.skeletonBar, styles.skeletonBarWide, blockStyle]} />
+            <View style={[styles.skeletonBar, styles.skeletonBarNarrow, blockStyle]} />
+          </View>
+        </Animated.View>
+      ))}
+    </View>
   );
 }
 
@@ -472,33 +606,66 @@ function ProjectText({ content, style, linkColor, onOpenLink, onCopyLink }: {
 
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 720, alignSelf: 'center', gap: spacing.compact },
-  projectList: { gap: 10 },
-  group: { gap: spacing.sm },
-  detailHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  projectList: { gap: 12 },
+  group: { gap: spacing.compact },
+  projectDetailStack: { gap: spacing.xs },
+  projectHeader: { gap: 0 },
+  projectTitleBlock: { minWidth: 0, gap: spacing.xs },
   listHeading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  detailActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
-  filters: { flexGrow: 0, flexShrink: 1 },
+  headingGroup: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, flexShrink: 1, minWidth: 0 },
+  countPill: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden', fontSize: 12, fontWeight: '600' },
   title: { flex: 1, minWidth: 0 },
+  projectActionRow: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 0 },
+  detailActions: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   projectTitle: { flexShrink: 1 },
+  moduleRail: { borderWidth: 1, borderRadius: radius.projects, overflow: 'hidden' },
+  moduleTabRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'stretch' },
+  moduleTab: { flexGrow: 1, flexBasis: 0, minWidth: 68, minHeight: 59, alignItems: 'center', justifyContent: 'center', gap: 2,
+    paddingHorizontal: 2, paddingVertical: spacing.xs, borderRadius: radius.menu },
+  moduleTabLabel: { fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
+  moduleTabIndicator: { position: 'absolute', bottom: 0, width: 36, height: 3, borderRadius: 2 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.badge,
     overflow: 'hidden', fontSize: 12, fontWeight: '600' },
-  search: { minHeight: size.target, paddingHorizontal: spacing.compact, paddingVertical: spacing.sm,
-    borderWidth: 1, borderRadius: radius.badge, fontSize: 16 },
+  searchField: { minHeight: size.target, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    paddingHorizontal: spacing.compact, borderWidth: 1, borderRadius: radius.badge },
+  searchInput: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, fontSize: 16 },
+  searchClear: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge, marginRight: -6 },
   card: { borderRadius: radius.tile, borderWidth: StyleSheet.hairlineWidth, padding: spacing.compact, gap: spacing.sm },
-  projectRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 8 },
+  projectRow: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 10 },
   projectOpen: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.compact },
-  accessBadge: { alignSelf: 'flex-start', paddingHorizontal: spacing.xs, borderRadius: 5,
-    overflow: 'hidden', fontSize: 10, lineHeight: 16, fontWeight: '500' },
+  folderTile: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  accessBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth,
+    overflow: 'hidden', fontSize: 11, fontWeight: '600' },
   inset: { padding: 14, borderRadius: 14, borderWidth: StyleSheet.hairlineWidth },
   previewSection: { gap: spacing.xs },
-  actionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  previewActions: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   iconAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  listIconAction: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  listIconAction: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
+  actionDivider: { width: StyleSheet.hairlineWidth, height: 16 },
+  feedbackCard: { gap: spacing.sm, padding: spacing.compact, borderRadius: radius.badge, borderWidth: StyleSheet.hairlineWidth },
+  feedbackRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  feedbackMessage: { flex: 1, minWidth: 0 },
+  emptyCard: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, paddingHorizontal: spacing.md,
+    borderRadius: radius.tile, borderWidth: StyleSheet.hairlineWidth },
+  emptyIconSurface: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
+  emptyText: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  emptyAction: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: spacing.md,
+    borderRadius: radius.badge, borderWidth: StyleSheet.hairlineWidth },
+  emptyActionText: { fontSize: 13, fontWeight: '600' },
+  skeletonList: { gap: 12 },
+  skeletonCard: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: spacing.compact, paddingVertical: 10,
+    paddingHorizontal: spacing.compact, borderRadius: radius.tile, borderWidth: StyleSheet.hairlineWidth },
+  skeletonIcon: { width: 38, height: 38, borderRadius: 12 },
+  skeletonLines: { flex: 1, minWidth: 0, gap: 8 },
+  skeletonBar: { height: 10, borderRadius: 5 },
+  skeletonBarWide: { width: '62%' },
+  skeletonBarNarrow: { width: '34%' },
   iconSurface: { width: 34, height: 34, borderRadius: radius.badge, alignItems: 'center', justifyContent: 'center' },
-  newButton: { minHeight: size.target, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
-    paddingHorizontal: spacing.md, borderRadius: radius.badge },
-  newButtonText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   retry: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.compact,
     borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.badge },
   pressed: { opacity: 0.76 },
+  rowPressed: { opacity: 0.85 },
+  pressedSoft: { opacity: 0.8 },
 });

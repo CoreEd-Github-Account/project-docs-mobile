@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
+import { SymbolView } from 'expo-symbols';
 import * as DocumentPicker from 'expo-document-picker';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -7,7 +8,7 @@ import type { Project, ProjectStatusStage, ProjectTask, TaskAttachment, TaskChat
 import { loadProjectTasks, removeProjectTask, saveProjectTask } from '@/lib/projects';
 import { createTaskAttachmentFromUri, deleteTaskAttachment, loadTaskChat, sendTaskChatMessage, type PickedFile } from '@/lib/project-tools';
 import { dashboard, type LibraryColors } from '@/theme/colors';
-import { STAGE_COLOR_VALUES } from '@/lib/project-presets';
+import { getProjectPreviewCardSurfaces } from '@/theme/project-preview-card';
 
 type CommentReply = { id: string; text: string; createdAt: number; completed?: boolean };
 type TaskComment = { id: string; text: string; createdAt: number; completed?: boolean; subComments: CommentReply[] };
@@ -15,6 +16,7 @@ type ProjectTasksProps = {
   project: Project;
   token: string;
   colors: LibraryColors;
+  appearance: 'light' | 'dark';
   canEdit: boolean;
   canDelete: boolean;
   onProjectSaved: (project: Project) => Promise<Project>;
@@ -98,7 +100,7 @@ function stageLabel(stages: ProjectStatusStage[], value: string) {
   return stage?.name || stage?.label || value || 'In Progress';
 }
 
-export function ProjectTasks({ project, token, colors, canEdit, canDelete, onProjectSaved }: ProjectTasksProps) {
+export function ProjectTasks({ project, token, colors, appearance, canEdit, canDelete, onProjectSaved }: ProjectTasksProps) {
   const [tasks, setTasks] = useState<ProjectTask[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -180,21 +182,31 @@ export function ProjectTasks({ project, token, colors, canEdit, canDelete, onPro
 
   const addTask = (stage?: string) => setEditing(makeTask(project, undefined, stage));
 
+  const formatTask = (task: ProjectTask) => {
+    const lines = [task.heading || task.title, 'Status: ' + stageLabel(stages, task.stage)];
+    if (task.folder) lines.push('Folder: ' + task.folder);
+    if (task.description) lines.push(task.description);
+    const comments = parseComments(task.comments);
+    if (comments.length) lines.push('Comments & Notes:\n' + comments.map(comment => comment.text).join('\n'));
+    return lines.join('\n');
+  };
+
   const copyTasks = async () => {
     if (!tasks?.length) return;
-    const formatted = tasks.map(task => {
-      const lines = [task.heading || task.title, 'Status: ' + stageLabel(stages, task.stage)];
-      if (task.folder) lines.push('Folder: ' + task.folder);
-      if (task.description) lines.push(task.description);
-      const comments = parseComments(task.comments);
-      if (comments.length) lines.push('Comments & Notes:\n' + comments.map(comment => comment.text).join('\n'));
-      return lines.join('\n');
-    }).join('\n\n');
+    const formatted = tasks.map(formatTask).join('\n\n');
     try {
       await Clipboard.setStringAsync(formatted);
       setFeedback('Tasks copied.');
       setTimeout(() => setFeedback(''), 1800);
     } catch { setError('Could not copy tasks.'); }
+  };
+
+  const copyTask = async (task: ProjectTask) => {
+    try {
+      await Clipboard.setStringAsync(formatTask(task));
+      setFeedback('Task copied.');
+      setTimeout(() => setFeedback(''), 1800);
+    } catch { setError('Could not copy task.'); }
   };
 
   const saveFolderList = async (nextFolders: string[]) => {
@@ -254,29 +266,40 @@ export function ProjectTasks({ project, token, colors, canEdit, canDelete, onPro
     ]);
   };
 
-  const cardStyle = { backgroundColor: `${colors.surface}CC`, borderColor: `${colors.border}80` };
+  const cardSurfaces = getProjectPreviewCardSurfaces(colors, appearance);
+  const cardStyle = cardSurfaces.outer;
   const insetStyle = { backgroundColor: colors.inset, borderColor: `${colors.border}80` };
+  const taskActionInsetStyle = { backgroundColor: colors.inset, borderColor: cardSurfaces.inner.borderColor };
+  const innerBorderOpacity = appearance === 'dark' ? '59' : '';
 
   return (
     <View style={styles.container}>
       <View style={[styles.panel, cardStyle]}>
         <View style={styles.header}>
-          <View style={styles.flex}>
+          <View style={[styles.flex, styles.taskHeading]}>
             <Text style={[typography.tile, { color: colors.cardText }]}>Tasks</Text>
             <Text style={[typography.subtitle, { color: colors.muted }]}>{tasks?.length ?? '—'} saved</Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.smallButton}>
-            <Text style={[styles.buttonText, { color: colors.accent }]}>Refresh</Text>
-          </Pressable>
-          {!!tasks?.length && <Pressable accessibilityRole="button" onPress={() => void copyTasks()} style={styles.smallButton}>
-            <Text style={[styles.buttonText, { color: colors.accent }]}>Copy tasks</Text>
-          </Pressable>}
-          {canDelete && !!tasks?.length && <Pressable accessibilityRole="button" onPress={clearAll} style={styles.smallButton}>
-            <Text style={[styles.buttonText, { color: colors.accent }]}>Clear all</Text>
-          </Pressable>}
-          {canEdit && <Pressable accessibilityRole="button" onPress={() => addTask()} style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
-            <Text style={styles.primaryText}>+ Add Task</Text>
-          </Pressable>}
+          {(!!tasks?.length || canEdit) && <View style={styles.taskHeaderActions}>
+            {!!tasks?.length && <View style={styles.taskActionsGroup}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Copy tasks" onPress={() => void copyTasks()}
+                style={[styles.smallButton, styles.smallButtonInline]}>
+                <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }} size={16} tintColor={colors.accent} />
+                <Text style={[styles.buttonText, { color: colors.accent }]}>Copy tasks</Text>
+              </Pressable>
+              {canDelete && <>
+                <View style={[styles.taskActionDivider, { backgroundColor: colors.border }]} />
+                <Pressable accessibilityRole="button" accessibilityLabel="Clear all tasks" onPress={clearAll}
+                  style={[styles.smallButton, styles.smallButtonInline]}>
+                  <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} tintColor={colors.accent} />
+                  <Text style={[styles.buttonText, { color: colors.accent }]}>Clear all</Text>
+                </Pressable>
+              </>}
+            </View>}
+            {canEdit && <Pressable accessibilityRole="button" onPress={() => addTask()} style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
+              <Text style={styles.primaryText}>+ Add Task</Text>
+            </Pressable>}
+          </View>}
         </View>
         <TextInput accessibilityLabel="Search tasks" value={query} onChangeText={setQuery} placeholder="Search tasks"
           placeholderTextColor={colors.muted} style={[styles.search, insetStyle, { color: colors.text }]} />
@@ -328,8 +351,8 @@ export function ProjectTasks({ project, token, colors, canEdit, canDelete, onPro
             const value = stage.slug || stage.id;
             const selected = stageFilter === value;
             return <Pressable key={stage.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setStageFilter(value)}
-              style={[styles.filter, { backgroundColor: selected ? `${colors.accent}18` : colors.inset, borderColor: selected ? colors.accent : colors.border }]}>
-              <Text style={[styles.buttonText, { color: selected ? colors.accent : colors.muted }]}>{stage.name || stage.label || value}</Text>
+              style={[styles.filter, { backgroundColor: selected ? `${colors.filterText}18` : colors.inset, borderColor: selected ? colors.filterText : colors.border }]}>
+              <Text style={[styles.buttonText, { color: selected ? colors.filterText : colors.muted }]}>{stage.name || stage.label || value}</Text>
             </Pressable>;
           })}
           {canEdit && stageFilter !== 'all' && <Pressable accessibilityRole="button" onPress={() => addTask(stageFilter)}
@@ -346,8 +369,11 @@ export function ProjectTasks({ project, token, colors, canEdit, canDelete, onPro
             <Text style={styles.primaryText}>Create first task</Text>
           </Pressable>}
         </View>}
-        {visibleTasks.map(task => <TaskCard key={task.id} task={task} stages={stages} colors={colors} insetStyle={insetStyle}
-          canEdit={canEdit} canDelete={canDelete} onEdit={() => setEditing(task)} onDelete={() => deleteTask(task)} onChat={() => setChatTask(task)} />)}
+        {visibleTasks.map(task => <TaskCard key={task.id} task={task} stages={stages} colors={colors}
+          innerStyle={cardSurfaces.inner} innerBorderColor={cardSurfaces.inner.borderColor}
+          innerBorderOpacity={innerBorderOpacity} insetStyle={taskActionInsetStyle}
+          canEdit={canEdit} canDelete={canDelete} onCopy={() => void copyTask(task)} onEdit={() => setEditing(task)}
+          onDelete={() => deleteTask(task)} onChat={() => setChatTask(task)} />)}
         {!loading && tasks?.length && !visibleTasks.length ? <Text style={[typography.subtitle, { color: colors.muted }]}>No matching tasks.</Text> : null}
       </View>
       <TaskForm key={editing?.id || 'closed'} visible={!!editing} project={project} task={editing} token={token}
@@ -357,50 +383,58 @@ export function ProjectTasks({ project, token, colors, canEdit, canDelete, onPro
   );
 }
 
-function TaskCard({ task, stages, colors, insetStyle, canEdit, canDelete, onEdit, onDelete, onChat }: {
-  task: ProjectTask; stages: ProjectStatusStage[]; colors: LibraryColors; insetStyle: object; canEdit: boolean; canDelete: boolean;
-  onEdit: () => void; onDelete: () => void; onChat: () => void;
+function TaskCard({ task, stages, colors, innerStyle, innerBorderColor, innerBorderOpacity, insetStyle, canEdit, canDelete, onCopy, onEdit, onDelete, onChat }: {
+  task: ProjectTask; stages: ProjectStatusStage[]; colors: LibraryColors; innerStyle: object; innerBorderColor: string;
+  innerBorderOpacity: string; insetStyle: object; canEdit: boolean; canDelete: boolean;
+  onCopy: () => void; onEdit: () => void; onDelete: () => void; onChat: () => void;
 }) {
   const comments = parseComments(task.comments);
   const title = task.heading || task.title || 'Untitled task';
   return (
-    <View style={[styles.taskCard, { backgroundColor: colors.inset, borderColor: colors.border }]}>
-      <View style={styles.header}>
+    <View style={[styles.taskCard, innerStyle]}>
+      <View style={styles.taskHeader}>
         <View style={styles.flex}>
           <Text selectable style={[typography.tile, { color: colors.cardText }]}>{title}</Text>
           <Text style={[styles.meta, { color: colors.muted }]}>{stageLabel(stages, task.stage)}</Text>
         </View>
-        {canEdit && <Pressable accessibilityRole="button" accessibilityLabel={`Edit task ${title}`} onPress={onEdit} style={styles.iconButton}>
-          <Text style={[styles.iconText, { color: colors.accent }]}>✎</Text>
-        </Pressable>}
-        {canDelete && <Pressable accessibilityRole="button" accessibilityLabel={`Delete task ${title}`} onPress={onDelete} style={styles.iconButton}>
-          <Text style={[styles.iconText, { color: colors.accent }]}>×</Text>
-        </Pressable>}
+        <View style={styles.taskActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Copy task ${title}`}
+            accessibilityHint="Copies this task's details to the clipboard." onPress={onCopy} style={styles.taskIconButton}>
+            <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }}
+              size={17} tintColor={colors.accent} />
+          </Pressable>
+          {canEdit && <Pressable accessibilityRole="button" accessibilityLabel={`Edit task ${title}`} onPress={onEdit} style={styles.taskIconButton}>
+            <SymbolView name={{ ios: 'pencil', android: 'edit', web: 'edit' }} size={17} tintColor={colors.accent} />
+          </Pressable>}
+          {canDelete && <Pressable accessibilityRole="button" accessibilityLabel={`Delete task ${title}`} onPress={onDelete} style={styles.taskIconButton}>
+            <Text style={[styles.iconText, { color: colors.accent }]}>×</Text>
+          </Pressable>}
+        </View>
       </View>
       {!!task.description && <Text selectable style={[typography.subtitle, { color: colors.text }]}>{task.description}</Text>}
       <View style={styles.metaRow}>
-        {!!task.folder && <Text style={[styles.badge, { color: colors.accent, backgroundColor: `${colors.accent}16`, borderColor: `${colors.accent}45` }]}>{task.folder}</Text>}
+        {!!task.folder && <Text style={[styles.badge, { color: colors.accent, backgroundColor: `${colors.accent}16`, borderColor: `${colors.accent}${innerBorderOpacity}` }]}>{task.folder}</Text>}
         {!!(task.startDate || task.endDate) && <Text style={[styles.meta, { color: colors.muted }]}>{task.startDate || '—'} → {task.endDate || '—'}</Text>}
       </View>
       {!!stages.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterList}>
         {stages.map((stage, index) => {
           const slug = stage.slug || stage.id;
           const selected = slug.toLowerCase() === task.stage.toLowerCase();
-          const color = STAGE_COLOR_VALUES[stage.color] || colors.accent;
-          return <Text key={`${stage.id}-${index}`} style={[styles.stageBadge, { color: selected ? color : colors.muted,
-            borderColor: selected ? `${color}70` : colors.border, backgroundColor: selected ? `${color}19` : colors.surface }]}>
+          return <Text key={`${stage.id}-${index}`} style={[styles.stageBadge, { color: selected ? colors.filterText : colors.muted,
+            borderColor: selected ? `${colors.filterText}${innerBorderOpacity}` : innerBorderColor,
+            backgroundColor: selected ? `${colors.filterText}19` : colors.surface }]}>
             {stage.name || stage.label || stage.slug || stage.id}
           </Text>;
         })}
       </ScrollView>}
       {!!task.attachments.length && <View style={styles.metaRow}>
         {task.attachments.map(attachment => <Pressable key={attachment.fileId} accessibilityRole="link" onPress={() => void Linking.openURL(attachment.url)}
-                style={[styles.attachment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                style={[styles.attachment, { backgroundColor: colors.surface, borderColor: innerBorderColor }]}>
           <Text numberOfLines={1} style={[styles.meta, { color: colors.text }]}>{attachment.name}</Text>
         </Pressable>)}
       </View>}
-      {!!task.voiceNote && <AudioNote note={task.voiceNote} colors={colors} />}
-      {!!comments.length && <View style={[styles.notes, { borderTopColor: colors.border }]}>
+      {!!task.voiceNote && <AudioNote note={task.voiceNote} colors={colors} borderColor={innerBorderColor} />}
+      {!!comments.length && <View style={[styles.notes, { borderTopColor: innerBorderColor }]}>
         <Text style={[styles.meta, { color: colors.muted }]}>Comments &amp; Notes · {comments.length}</Text>
         {comments.slice(0, 3).map(comment => <Text key={comment.id} numberOfLines={2} style={[typography.subtitle, { color: colors.text }]}>{comment.text}</Text>)}
       </View>}
@@ -416,12 +450,12 @@ function TaskCard({ task, stages, colors, insetStyle, canEdit, canDelete, onEdit
   );
 }
 
-function AudioNote({ note, colors }: { note: TaskVoiceNote; colors: LibraryColors }) {
+function AudioNote({ note, colors, borderColor }: { note: TaskVoiceNote; colors: LibraryColors; borderColor: string }) {
   const player = useAudioPlayer(note.url);
   const [playing, setPlaying] = useState(false);
   return <Pressable accessibilityRole="button" accessibilityLabel={`${playing ? 'Pause' : 'Play'} voice note ${note.name}`}
     onPress={() => { if (playing) { player.pause(); setPlaying(false); } else { player.play(); setPlaying(true); } }}
-    style={[styles.secondaryButton, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+    style={[styles.secondaryButton, { backgroundColor: colors.surface, borderColor }]}>
     <Text style={[styles.buttonText, { color: colors.accent }]}>{playing ? 'Pause voice note' : `Play voice note · ${note.name}`}</Text>
   </Pressable>;
 }
@@ -568,10 +602,9 @@ function TaskForm({ visible, project, task, token, colors, canEdit, canDelete, o
                 {stages.map((stage, index) => {
                   const value = stage.slug || stage.id;
                   const selected = draft.stage.toLowerCase() === value.toLowerCase();
-                  const dot = STAGE_COLOR_VALUES[stage.color] || colors.accent;
                   return <Pressable key={`${stage.id}-${index}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => updateDraft({ stage: value })}
-                    style={[styles.filter, { backgroundColor: selected ? `${dot}20` : colors.inset, borderColor: selected ? dot : colors.border }]}>
-                    <Text style={[styles.buttonText, { color: selected ? dot : colors.muted }]}>{stage.name || stage.label || value}</Text>
+                    style={[styles.filter, { backgroundColor: selected ? `${colors.filterText}20` : colors.inset, borderColor: selected ? colors.filterText : colors.border }]}>
+                    <Text style={[styles.buttonText, { color: selected ? colors.filterText : colors.muted }]}>{stage.name || stage.label || value}</Text>
                   </Pressable>;
                 })}
               </ScrollView>
@@ -766,14 +799,22 @@ function TaskChat({ task, project, token, colors, canSend, onClose }: {
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
   panel: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.tile, padding: spacing.compact, gap: spacing.sm },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
+  taskHeading: { minWidth: 72 },
+  taskHeaderActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs, marginLeft: 'auto' },
+  taskActionsGroup: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  taskActionDivider: { width: StyleSheet.hairlineWidth, height: 24 },
   search: { minHeight: size.target, paddingHorizontal: spacing.compact, paddingVertical: spacing.sm, borderWidth: 1, borderRadius: radius.badge, fontSize: 14 },
   filterList: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 2 },
   filter: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
   smallButton: { minHeight: size.target, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
+  smallButtonInline: { flexDirection: 'row', gap: spacing.xs },
   primaryButton: { minHeight: size.target, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
   secondaryButton: { minHeight: size.target, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.badge },
+  taskHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
+  taskActions: { flexDirection: 'row', alignItems: 'flex-start', gap: 0 },
+  taskIconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 12, fontWeight: '600' },
   primaryText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   taskCard: { padding: spacing.sm, borderWidth: 1, borderRadius: radius.badge, gap: spacing.sm },
