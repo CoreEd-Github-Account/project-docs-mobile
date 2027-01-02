@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project } from '@/lib/projects';
 import { clearBulkOpener, loadBulkOpener, saveBulkOpener } from '@/lib/project-tools';
 import { dashboard, type LibraryColors } from '@/theme/colors';
@@ -128,19 +129,18 @@ export function ProjectBulkOpener({ project, token, colors, canEdit, canDelete }
         </Pressable>
       </View>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={() => void copy()} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        <Pressable accessibilityRole="button" onPress={() => void copy()} hitSlop={{ top: 3, bottom: 3 }} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Copy</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => void download()} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        <Pressable accessibilityRole="button" onPress={() => void download()} hitSlop={{ top: 3, bottom: 3 }} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Download</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => void openAll()} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        <Pressable accessibilityRole="button" onPress={() => void openAll()} hitSlop={{ top: 3, bottom: 3 }} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Open URLs</Text>
         </Pressable>
-        {canEdit && <Pressable accessibilityRole="button" onPress={() => void save(content)} style={[styles.action, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-          <Text style={styles.primaryText}>Save</Text>
-        </Pressable>}
-        {canDelete && <Pressable accessibilityRole="button" onPress={clear} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        {canEdit && <GildedButton label="Save" size="compact" icon={{ ios: 'checkmark', android: 'check', web: 'check' }}
+          onPress={() => void save(content)} />}
+        {canDelete && <Pressable accessibilityRole="button" onPress={clear} hitSlop={{ top: 3, bottom: 3 }} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.accent }]}>Clear</Text>
         </Pressable>}
       </View>
@@ -158,10 +158,9 @@ const styles = StyleSheet.create({
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.tile, padding: spacing.compact, gap: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1, minWidth: 0 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  action: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
+  action: { minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderWidth: 1, borderRadius: radius.badge, borderCurve: 'continuous' },
   iconButton: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 12, fontWeight: '600' },
-  primaryText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   editor: { minHeight: 300, borderWidth: 1, borderRadius: radius.badge, padding: spacing.sm, fontSize: 14, lineHeight: 21 },
 });

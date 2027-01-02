@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project, ProjectPermission, ProjectViewTab } from '@/lib/projects';
 import { createProjectInvitation, loadProjectMembers, removeProjectMember, updateProjectInvitation, updateProjectMember, type ProjectInvitation, type ProjectMember, type ProjectMemberDetails } from '@/lib/project-tools';
 import { dashboard, type LibraryColors } from '@/theme/colors';
@@ -77,9 +78,8 @@ export function ProjectCollaboration({ project, token, colors, canManage }: Proj
       <Pressable accessibilityRole="button" onPress={() => void refresh()} style={styles.iconButton}>
         <Text style={[styles.buttonText, { color: colors.accent }]}>↻</Text>
       </Pressable>
-      {canManage && <Pressable accessibilityRole="button" onPress={() => setInviteVisible(true)} style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
-        <Text style={styles.primaryText}>+ Invite</Text>
-      </Pressable>}
+      {canManage && <GildedButton label="Invite" size="compact" icon={{ ios: 'plus', android: 'add', web: 'add' }}
+        onPress={() => setInviteVisible(true)} />}
     </View>
     {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}
     {loading ? <ActivityIndicator accessibilityLabel="Loading project members" color={colors.accent} /> : details ? <>
@@ -252,16 +252,19 @@ function InviteForm({ visible, project, token, colors, onClose, onCreated }: {
           ) : null}
           {!!link && <View style={[styles.linkBox, { backgroundColor: colors.inset, borderColor: colors.border }]}>
             <Text selectable style={[typography.subtitle, { color: colors.text }]}>{link}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void copy()} style={[styles.action, { backgroundColor: colors.accent }]}><Text style={styles.primaryText}>Copy link</Text></Pressable>
+            <GildedButton label="Copy link" size="compact" icon={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }}
+              onPress={() => void copy()} />
             <Text style={[styles.meta, { color: colors.muted }]}>Invitation links expire. Revocation is not available in the existing invitation API.</Text>
           </View>}
           {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}
         </ScrollView>
         <View style={[styles.header, styles.footer, { borderTopColor: colors.border }]}>
-          <Pressable accessibilityRole="button" onPress={onClose} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}><Text style={[styles.buttonText, { color: colors.text }]}>{link ? 'Done' : 'Cancel'}</Text></Pressable>
-          {!link && <Pressable accessibilityRole="button" disabled={saving} onPress={() => void generate()} style={[styles.action, { backgroundColor: colors.accent, opacity: saving ? 0.6 : 1 }]}>
-            {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>Create link</Text>}
-          </Pressable>}
+          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={{ top: 3, bottom: 3 }}
+            style={[styles.action, styles.compactAction, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+            <Text style={[styles.buttonText, { color: colors.text }]}>{link ? 'Done' : 'Cancel'}</Text>
+          </Pressable>
+          {!link && <GildedButton label="Create link" size="compact" loading={saving}
+            icon={{ ios: 'link', android: 'link', web: 'link' }} onPress={() => void generate()} />}
         </View>
       </View>
     </KeyboardAvoidingView></View>
@@ -281,8 +284,7 @@ const styles = StyleSheet.create({
   smallButton: { minHeight: size.target, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
   iconButton: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 12, fontWeight: '600' },
-  primaryButton: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.badge },
-  primaryText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  compactAction: { minHeight: 38, paddingHorizontal: 14, borderCurve: 'continuous' },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0000008C' },
   modalKeyboard: { width: '100%', maxHeight: '96%' },
   modalSheet: { width: '100%', maxWidth: 720, alignSelf: 'center', maxHeight: '100%', borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },

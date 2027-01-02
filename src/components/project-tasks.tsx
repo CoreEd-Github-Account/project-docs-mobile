@@ -4,6 +4,7 @@ import { SymbolView } from 'expo-symbols';
 import * as DocumentPicker from 'expo-document-picker';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioPlayer, useAudioRecorder, useAudioRecorderState } from 'expo-audio';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project, ProjectStatusStage, ProjectTask, TaskAttachment, TaskChatMessage, TaskVoiceNote } from '@/lib/projects';
 import { loadProjectTasks, removeProjectTask, saveProjectTask } from '@/lib/projects';
 import { createTaskAttachmentFromUri, deleteTaskAttachment, loadTaskChat, sendTaskChatMessage, type PickedFile } from '@/lib/project-tools';
@@ -280,27 +281,26 @@ export function ProjectTasks({ project, token, colors, appearance, canEdit, canD
             <Text style={[typography.tile, { color: colors.cardText }]}>Tasks</Text>
             <Text style={[typography.subtitle, { color: colors.muted }]}>{tasks?.length ?? '—'} saved</Text>
           </View>
-          {(!!tasks?.length || canEdit) && <View style={styles.taskHeaderActions}>
-            {!!tasks?.length && <View style={styles.taskActionsGroup}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Copy tasks" onPress={() => void copyTasks()}
-                style={[styles.smallButton, styles.smallButtonInline]}>
-                <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }} size={16} tintColor={colors.accent} />
-                <Text style={[styles.buttonText, { color: colors.accent }]}>Copy tasks</Text>
-              </Pressable>
-              {canDelete && <>
-                <View style={[styles.taskActionDivider, { backgroundColor: colors.border }]} />
-                <Pressable accessibilityRole="button" accessibilityLabel="Clear all tasks" onPress={clearAll}
-                  style={[styles.smallButton, styles.smallButtonInline]}>
-                  <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} tintColor={colors.accent} />
-                  <Text style={[styles.buttonText, { color: colors.accent }]}>Clear all</Text>
-                </Pressable>
-              </>}
-            </View>}
-            {canEdit && <Pressable accessibilityRole="button" onPress={() => addTask()} style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
-              <Text style={styles.primaryText}>+ Add Task</Text>
-            </Pressable>}
-          </View>}
+          {canEdit && <GildedButton label="Add Task" size="compact" onPress={() => addTask()}
+            icon={{ ios: 'plus', android: 'add', web: 'add' }} />}
         </View>
+        {!!tasks?.length && <View style={styles.taskHeaderActions}>
+          <View style={styles.taskActionsGroup}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Copy tasks" onPress={() => void copyTasks()}
+              style={[styles.smallButton, styles.smallButtonInline]}>
+              <SymbolView name={{ ios: 'doc.on.doc', android: 'content_copy', web: 'content_copy' }} size={16} tintColor={colors.accent} />
+              <Text style={[styles.buttonText, { color: colors.accent }]}>Copy tasks</Text>
+            </Pressable>
+            {canDelete && <>
+              <View style={[styles.taskActionDivider, { backgroundColor: colors.border }]} />
+              <Pressable accessibilityRole="button" accessibilityLabel="Clear all tasks" onPress={clearAll}
+                style={[styles.smallButton, styles.smallButtonInline]}>
+                <SymbolView name={{ ios: 'trash', android: 'delete', web: 'delete' }} size={16} tintColor={colors.accent} />
+                <Text style={[styles.buttonText, { color: colors.accent }]}>Clear all</Text>
+              </Pressable>
+            </>}
+          </View>
+        </View>}
         <TextInput accessibilityLabel="Search tasks" value={query} onChangeText={setQuery} placeholder="Search tasks"
           placeholderTextColor={colors.muted} style={[styles.search, insetStyle, { color: colors.text }]} />
         {!!folders.length && <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterList}>
@@ -355,19 +355,16 @@ export function ProjectTasks({ project, token, colors, appearance, canEdit, canD
               <Text style={[styles.buttonText, { color: selected ? colors.filterText : colors.muted }]}>{stage.name || stage.label || value}</Text>
             </Pressable>;
           })}
-          {canEdit && stageFilter !== 'all' && <Pressable accessibilityRole="button" onPress={() => addTask(stageFilter)}
-            style={[styles.filter, { backgroundColor: colors.accent, borderColor: colors.accent }]}>
-            <Text style={styles.primaryText}>+ Add to {stageLabel(stages, stageFilter)}</Text>
-          </Pressable>}
+          {canEdit && stageFilter !== 'all' && <GildedButton label={`Add to ${stageLabel(stages, stageFilter)}`} size="compact"
+            icon={{ ios: 'plus', android: 'add', web: 'add' }} onPress={() => addTask(stageFilter)} />}
         </ScrollView>
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[styles.meta, { color: colors.accent }]}>{feedback}</Text>}
         {!!error && <View style={styles.errorBox}><Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text></View>}
         {loading && !tasks ? <ActivityIndicator accessibilityLabel="Loading tasks" color={colors.accent} /> : null}
         {!loading && tasks?.length === 0 && <View style={[styles.empty, insetStyle]}>
           <Text style={[typography.subtitle, { color: colors.muted }]}>No tasks saved yet.</Text>
-          {canEdit && <Pressable accessibilityRole="button" onPress={() => addTask()} style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
-            <Text style={styles.primaryText}>Create first task</Text>
-          </Pressable>}
+          {canEdit && <GildedButton label="Create first task" size="compact" icon={{ ios: 'plus', android: 'add', web: 'add' }}
+            onPress={() => addTask()} />}
         </View>}
         {visibleTasks.map(task => <TaskCard key={task.id} task={task} stages={stages} colors={colors}
           innerStyle={cardSurfaces.inner} innerBorderColor={cardSurfaces.inner.borderColor}
@@ -704,13 +701,13 @@ function TaskForm({ visible, project, task, token, colors, canEdit, canDelete, o
               {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}
             </ScrollView>
             <View style={[styles.header, styles.footer, { borderTopColor: colors.border }]}>
-              <Pressable accessibilityRole="button" onPress={() => void cancel()} disabled={submitting || uploading} style={[styles.secondaryButton, colorsBox]}>
+              <Pressable accessibilityRole="button" onPress={() => void cancel()} disabled={submitting || uploading} hitSlop={{ top: 3, bottom: 3 }}
+                style={[styles.secondaryButton, styles.compactSecondary, colorsBox]}>
                 <Text style={[styles.buttonText, { color: colors.text }]}>Cancel</Text>
               </Pressable>
-              {canEdit && <Pressable accessibilityRole="button" disabled={submitting || uploading} onPress={() => void save()}
-                style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: submitting || uploading ? 0.6 : 1 }]}>
-                {submitting ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>{task ? 'Save Changes' : 'Add Task'}</Text>}
-              </Pressable>}
+              {canEdit && <GildedButton label={task ? 'Save Changes' : 'Add Task'} size="compact" loading={submitting} disabled={uploading}
+                onPress={() => void save()}
+                icon={task ? { ios: 'checkmark', android: 'check', web: 'check' } : { ios: 'plus', android: 'add', web: 'add' }} />}
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -785,10 +782,9 @@ function TaskChat({ task, project, token, colors, canSend, onClose }: {
           </ScrollView>
           {canSend && <View style={[styles.chatCompose, { borderTopColor: colors.border }]}>
             <TextInput accessibilityLabel="Message" value={draft} onChangeText={setDraft} placeholder="Write a message" placeholderTextColor={colors.muted}
-              style={[styles.search, { backgroundColor: colors.inset, borderColor: colors.border, color: colors.text, flex: 1 }]} multiline />
-            <Pressable accessibilityRole="button" disabled={!draft.trim() || sending} onPress={() => void send()} style={[styles.primaryButton, { backgroundColor: colors.accent, opacity: draft.trim() && !sending ? 1 : 0.55 }]}>
-              <Text style={styles.primaryText}>{sending ? 'Sending…' : 'Send'}</Text>
-            </Pressable>
+              style={[styles.search, styles.compactInput, { backgroundColor: colors.inset, borderColor: colors.border, color: colors.text, flex: 1 }]} multiline />
+            <GildedButton label="Send" size="compact" loading={sending} disabled={!draft.trim()} onPress={() => void send()}
+              icon={{ ios: 'paperplane.fill', android: 'send', web: 'send' }} />
           </View>}
         </View>
       </View>
@@ -810,13 +806,13 @@ const styles = StyleSheet.create({
   filter: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
   smallButton: { minHeight: size.target, paddingHorizontal: spacing.xs, alignItems: 'center', justifyContent: 'center' },
   smallButtonInline: { flexDirection: 'row', gap: spacing.xs },
-  primaryButton: { minHeight: size.target, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
   secondaryButton: { minHeight: size.target, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.badge },
+  compactSecondary: { minHeight: 38, paddingHorizontal: 14, borderCurve: 'continuous' },
+  compactInput: { minHeight: 38, paddingVertical: 6, textAlignVertical: 'center', borderCurve: 'continuous' },
   taskHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   taskActions: { flexDirection: 'row', alignItems: 'flex-start', gap: 0 },
   taskIconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   buttonText: { fontSize: 12, fontWeight: '600' },
-  primaryText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   taskCard: { padding: spacing.sm, borderWidth: 1, borderRadius: radius.badge, gap: spacing.sm },
   meta: { fontSize: 11, lineHeight: 16 },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },

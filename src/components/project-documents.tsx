@@ -4,6 +4,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project } from '@/lib/projects';
 import { createProjectFolder, createProjectTextDocument, deleteProjectDocument, deleteProjectDocumentFolder, loadProjectDocuments, updateProjectDocument, uploadProjectDocument, type ProjectDocument, type ProjectDocumentFolder, type ProjectDocumentType } from '@/lib/project-tools';
 import { dashboard, type LibraryColors } from '@/theme/colors';
@@ -212,25 +213,26 @@ export function ProjectDocuments({ project, token, userId, colors, canEdit, canD
         </Pressable>
       </View>
       <View style={styles.actions}>
-        {activeFolder && <Pressable accessibilityRole="button" onPress={() => setActiveFolder(null)} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        {activeFolder && <Pressable accessibilityRole="button" onPress={() => setActiveFolder(null)} hitSlop={{ top: 3, bottom: 3 }}
+          style={[styles.action, styles.compactAction, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>Project root</Text>
         </Pressable>}
-        {canEdit && <Pressable accessibilityRole="button" onPress={() => setShowFolderInput(value => !value)} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        {canEdit && <Pressable accessibilityRole="button" onPress={() => setShowFolderInput(value => !value)} hitSlop={{ top: 3, bottom: 3 }}
+          style={[styles.action, styles.compactAction, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>+ Folder</Text>
         </Pressable>}
-        {canEdit && <Pressable accessibilityRole="button" disabled={uploading} onPress={() => void upload()} style={[styles.action, { backgroundColor: colors.accent, borderColor: colors.accent, opacity: uploading ? 0.6 : 1 }]}>
-          <Text style={styles.primaryText}>{uploading ? 'Uploading…' : 'Upload'}</Text>
-        </Pressable>}
-        {canEdit && <Pressable accessibilityRole="button" onPress={() => setEditing('new')} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+        {canEdit && <GildedButton label="Upload" size="compact" loading={uploading}
+          icon={{ ios: 'arrow.up', android: 'upload', web: 'upload' }} onPress={() => void upload()} />}
+        {canEdit && <Pressable accessibilityRole="button" onPress={() => setEditing('new')} hitSlop={{ top: 3, bottom: 3 }}
+          style={[styles.action, styles.compactAction, { backgroundColor: colors.inset, borderColor: colors.border }]}>
           <Text style={[styles.buttonText, { color: colors.text }]}>+ Text file</Text>
         </Pressable>}
       </View>
       {showFolderInput && <View style={styles.header}>
         <TextInput accessibilityLabel="New folder name" value={folderName} onChangeText={setFolderName} onSubmitEditing={() => void addFolder()}
-          placeholder="Folder name" placeholderTextColor={colors.muted} style={[styles.input, styles.flex, { backgroundColor: colors.inset, borderColor: colors.border, color: colors.text }]} />
-        <Pressable accessibilityRole="button" onPress={() => void addFolder()} style={[styles.action, { backgroundColor: colors.accent }]}>
-          <Text style={styles.primaryText}>Create</Text>
-        </Pressable>
+          placeholder="Folder name" placeholderTextColor={colors.muted} style={[styles.input, styles.compactInput, styles.flex, { backgroundColor: colors.inset, borderColor: colors.border, color: colors.text }]} />
+        <GildedButton label="Create" size="compact" icon={{ ios: 'plus', android: 'add', web: 'add' }}
+          onPress={() => void addFolder()} />
       </View>}
       <TextInput accessibilityLabel="Search project documents" value={searchQuery} onChangeText={setSearchQuery}
         placeholder="Search names and contents" placeholderTextColor={colors.muted}
@@ -329,10 +331,12 @@ function DocumentForm({ visible, document, colors, onCancel, onSave }: {
           {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}
         </ScrollView>
         <View style={[styles.header, styles.footer, { borderTopColor: colors.border }]}>
-          <Pressable accessibilityRole="button" disabled={saving} onPress={onCancel} style={[styles.action, { backgroundColor: colors.inset, borderColor: colors.border }]}><Text style={[styles.buttonText, { color: colors.text }]}>Cancel</Text></Pressable>
-          <Pressable accessibilityRole="button" disabled={saving || !name.trim()} onPress={() => void save()} style={[styles.action, { backgroundColor: colors.accent, opacity: name.trim() ? 1 : 0.5 }]}>
-            {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>Save file</Text>}
+          <Pressable accessibilityRole="button" disabled={saving} onPress={onCancel} hitSlop={{ top: 3, bottom: 3 }}
+            style={[styles.action, styles.compactAction, { backgroundColor: colors.inset, borderColor: colors.border }]}>
+            <Text style={[styles.buttonText, { color: colors.text }]}>Cancel</Text>
           </Pressable>
+          <GildedButton label="Save file" size="compact" loading={saving} disabled={!name.trim()}
+            onPress={() => void save()} icon={{ ios: 'checkmark', android: 'check', web: 'check' }} />
         </View>
       </View>
     </KeyboardAvoidingView></View>
@@ -357,7 +361,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   action: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
-  primaryText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  compactAction: { minHeight: 38, paddingHorizontal: 10, borderCurve: 'continuous' },
   buttonText: { fontSize: 12, fontWeight: '600' },
   iconButton: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center' },
   folderList: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
@@ -365,6 +369,7 @@ const styles = StyleSheet.create({
   folderChip: { minHeight: 36, maxWidth: 160, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
   folderDelete: { width: 30, height: size.target, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: size.target, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radius.badge, fontSize: 14 },
+  compactInput: { minHeight: 38, borderCurve: 'continuous' },
   document: { padding: spacing.sm, borderWidth: 1, borderRadius: radius.badge, gap: spacing.sm },
   meta: { fontSize: 11, lineHeight: 16 },
   empty: { minHeight: 80, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.badge },

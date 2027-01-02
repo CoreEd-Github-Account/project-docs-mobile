@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project } from '@/lib/projects';
 import { dashboard, type LibraryColors } from '@/theme/colors';
 import { getProjectPreviewCardSurfaces } from '@/theme/project-preview-card';
@@ -86,11 +87,9 @@ export function ProjectBuilder({ project, colors, appearance, onSave, canDelete 
         <View style={styles.row}>
           <TextInput accessibilityLabel="New section heading" returnKeyType="done" value={newHeading} onChangeText={setNewHeading}
             onSubmitEditing={() => { if (addSection(newHeading)) setNewHeading(''); }} placeholder="e.g. Live URL, Port" placeholderTextColor={colors.muted}
-            style={[inputStyle, styles.flex]} />
-          <Pressable accessibilityRole="button" onPress={() => { if (addSection(newHeading)) setNewHeading(''); }}
-            style={[styles.primaryButton, { backgroundColor: colors.accent }]}>
-            <Text style={styles.primaryText}>+ Add</Text>
-          </Pressable>
+            style={[inputStyle, styles.compactInput, styles.flex]} />
+          <GildedButton label="Add" size="compact" icon={{ ios: 'plus', android: 'add', web: 'add' }}
+            onPress={() => { if (addSection(newHeading)) setNewHeading(''); }} />
         </View>
         {draft.sections.length === 0 ? (
           <View style={[styles.empty, { backgroundColor: colors.inset, borderColor: colors.border }]}>
@@ -116,10 +115,8 @@ export function ProjectBuilder({ project, colors, appearance, onSave, canDelete 
         ))}
         {!!error && <Text accessibilityRole="alert" style={[typography.subtitle, { color: colors.accent }]}>{error}</Text>}
         {!!feedback && <Text accessibilityLiveRegion="polite" style={[typography.subtitle, { color: colors.accent }]}>{feedback}</Text>}
-        <Pressable accessibilityRole="button" disabled={saving} onPress={() => void save()}
-          style={[styles.saveButton, { backgroundColor: colors.accent, opacity: saving ? 0.7 : 1 }]}>
-          {saving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>Save Project</Text>}
-        </Pressable>
+        <GildedButton label="Save Project" size="compact" loading={saving} onPress={() => void save()}
+          icon={{ ios: 'checkmark', android: 'check', web: 'check' }} />
       </View>
     </View>
   );
@@ -133,6 +130,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { fontSize: 11, fontWeight: '600' },
   input: { minHeight: size.target, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderWidth: 1, borderRadius: radius.badge, fontSize: 14 },
+  compactInput: { minHeight: 38, borderCurve: 'continuous' },
   section: { padding: spacing.sm, borderWidth: 1, borderRadius: radius.badge, gap: spacing.sm },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   sectionHeading: { flex: 1, minWidth: 0, fontWeight: '700' },
@@ -140,9 +138,6 @@ const styles = StyleSheet.create({
   iconButton: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center' },
   iconText: { fontSize: 20, fontWeight: '600' },
   secondaryButton: { minHeight: size.target, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.badge },
-  primaryButton: { minHeight: size.target, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
-  saveButton: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', borderRadius: radius.badge },
   buttonText: { fontSize: 12, fontWeight: '600' },
-  primaryText: { color: '#fff', fontSize: 13, fontWeight: '700' },
   empty: { minHeight: 76, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderRadius: radius.badge },
 });

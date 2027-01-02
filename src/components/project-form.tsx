@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { GildedButton } from '@/components/gilded-button';
 import type { Project, ProjectStatusStage, StageColor } from '@/lib/projects';
 import { DEFAULT_STATUS_STAGES, FOLDER_PRESETS, QUICK_STAGE_SUGGESTIONS, STAGE_COLOR_VALUES, STAGE_COLORS, STAGE_PRESETS } from '@/lib/project-presets';
 import { dashboard, type LibraryColors } from '@/theme/colors';
@@ -211,10 +212,8 @@ export function ProjectForm({ visible, colors, project, onCancel, onSave }: Proj
                       accessibilityState={{ selected: stageColor === color }} onPress={() => setStageColor(color)}
                       style={[styles.colorChip, { backgroundColor: STAGE_COLOR_VALUES[color], borderColor: stageColor === color ? selectedColors.heading : 'transparent' }]} />)}
                   </View>
-                  <Pressable accessibilityRole="button" disabled={!stageName.trim()} onPress={addCustomStage}
-                    style={[styles.primaryButton, { backgroundColor: selectedColors.accent, opacity: stageName.trim() ? 1 : 0.5 }]}>
-                    <Text style={styles.primaryText}>+ Add Stage</Text>
-                  </Pressable>
+                  <GildedButton label="Add Stage" size="compact" disabled={!stageName.trim()} onPress={addCustomStage}
+                    icon={{ ios: 'plus', android: 'add', web: 'add' }} />
                 </View>
               </View>
 
@@ -222,14 +221,13 @@ export function ProjectForm({ visible, colors, project, onCancel, onSave }: Proj
             </ScrollView>
 
             <View style={[styles.footer, { borderTopColor: selectedColors.border }]}>
-              <Pressable accessibilityRole="button" disabled={submitting} onPress={onCancel}
-                style={[styles.secondaryButton, { backgroundColor: selectedColors.inset, borderColor: selectedColors.border }]}>
+              <Pressable accessibilityRole="button" disabled={submitting} onPress={onCancel} hitSlop={{ top: 3, bottom: 3 }}
+                style={[styles.secondaryButton, styles.compactSecondary, { backgroundColor: selectedColors.inset, borderColor: selectedColors.border }]}>
                 <Text style={[styles.buttonText, { color: selectedColors.text }]}>Cancel</Text>
               </Pressable>
-              <Pressable accessibilityRole="button" accessibilityState={{ disabled: submitting }} disabled={submitting} onPress={() => void submit()}
-                style={[styles.primaryButton, { backgroundColor: selectedColors.accent }]}>
-                {submitting ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.primaryText}>{project ? 'Save Project' : 'Create Project'}</Text>}
-              </Pressable>
+              <GildedButton label={project ? 'Save Project' : 'Create Project'} size="compact" loading={submitting}
+                onPress={() => void submit()}
+                icon={project ? { ios: 'checkmark', android: 'check', web: 'check' } : { ios: 'plus', android: 'add', web: 'add' }} />
             </View>
           </View>
         </KeyboardAvoidingView>
@@ -261,10 +259,8 @@ const styles = StyleSheet.create({
   selectedChip: { minHeight: 34, justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 1, borderRadius: radius.badge },
   secondaryButton: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md,
     borderWidth: 1, borderRadius: radius.badge },
-  primaryButton: { minHeight: size.target, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md,
-    borderRadius: radius.badge },
+  compactSecondary: { minHeight: 38, paddingHorizontal: 14, borderCurve: 'continuous' },
   buttonText: { fontSize: 13, fontWeight: '600' },
-  primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   workflow: { fontSize: 10, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 4, overflow: 'hidden', borderRadius: 20 },
   presetGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   preset: { minHeight: size.target, minWidth: '47%', flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm,
@@ -278,5 +274,5 @@ const styles = StyleSheet.create({
   removeButton: { width: size.target, height: size.target, alignItems: 'center', justifyContent: 'center' },
   colorChip: { width: 24, height: 24, borderRadius: 12, borderWidth: 2 },
   footer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+    flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.sm },
 });
